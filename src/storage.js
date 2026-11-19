@@ -9,7 +9,8 @@
 //   local    the small store: getItem, setItem (may throw when full),
 //            removeItem, keys().
 const VERSION_KEY = "biel-storage-version";
-const OURS = /^biel-(worlds?$|world-|thumb-|backups?-|current$|stickers$)/;
+const OURS =
+  /^biel-(worlds?$|world-|player$|thumb-|backups?-|current$|stickers$)/;
 // Pictures and backups are big and can be made again: they are not copied
 // to the small store once the big one is in use.
 const MIRRORED = (key) => !/^biel-(thumb|backup)-/.test(key);

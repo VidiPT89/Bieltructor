@@ -42,8 +42,8 @@ const START = {
   cat: 1,
   horse: 2,
 };
-export const BABY_SECONDS = 300,
-  LOVE_SECONDS = 30,
+export const BABY_SECONDS = 300;
+const LOVE_SECONDS = 30,
   BREED_REST = 300;
 
 // A small repeatable random generator, so every new world starts the same.

@@ -478,7 +478,7 @@ export function arrow() {
   return g;
 }
 
-export const MODELS = {
+const MAKERS = {
   chicken,
   cow,
   sheep,
@@ -494,6 +494,20 @@ export const MODELS = {
   puff,
   ghost,
 };
+// Every creature turns about its own upright axis first. The game reads a
+// creature's heading back from its model, and with the usual order of
+// turns a heading past a quarter turn comes back as a different one with
+// the model upside down twice over.
+export const MODELS = Object.fromEntries(
+  Object.entries(MAKERS).map(([type, make]) => [
+    type,
+    (...args) => {
+      const model = make(...args);
+      model.rotation.order = "YXZ";
+      return model;
+    },
+  ]),
+);
 
 // A floating name tag drawn on a canvas.
 export function nameTag(text) {

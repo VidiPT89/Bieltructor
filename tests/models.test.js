@@ -43,3 +43,22 @@ test("custom materials and label textures are released without disposing shared 
   assert.equal(materials, 1);
   assert.equal(geometries, 0);
 });
+
+test("a creature's heading reads back the same after being drawn between ticks", async () => {
+  const { EntityInterpolation } = await import("../src/simulation.js");
+  for (const [type, make] of Object.entries(MODELS)) {
+    const model = make(),
+      interpolation = new EntityInterpolation();
+    interpolation.end([model]);
+    for (const yaw of [0.4, 1.5, 1.7, 2.5, -2.9, 3.1]) {
+      interpolation.begin([model]);
+      model.rotation.y = yaw;
+      interpolation.end([model]);
+      interpolation.draw([model], 0.5);
+      interpolation.begin([model]);
+      assert(Math.abs(model.rotation.y - yaw) < 1e-6, `${type} at ${yaw}`);
+      assert(Math.abs(model.rotation.x) < 1e-6, `${type} tilted at ${yaw}`);
+      assert(Math.abs(model.rotation.z) < 1e-6, `${type} rolled at ${yaw}`);
+    }
+  }
+});

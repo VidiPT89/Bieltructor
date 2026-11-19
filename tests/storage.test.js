@@ -189,3 +189,29 @@ test("reconcile tells which keys it took", () => {
   assert.deepEqual(reconcile(map, local), ["biel-world-a"]);
   assert.deepEqual(reconcile(map, local), []);
 });
+
+test("migration to IndexedDB preserves the legacy player's position and time", async () => {
+  const player = {
+    x: 3,
+    y: 8,
+    z: -2,
+    yaw: 1,
+    pitch: 0.2,
+    firstPerson: true,
+    time: 0.7,
+  };
+  const local = smallStore(Infinity, {
+    "biel-world": JSON.stringify({ version: 1, edits: [[1, 4, 1, 2]] }),
+    "biel-player": JSON.stringify(player),
+  });
+  const big = bigStore();
+  const storage = await openStorage({ backend: big, local });
+  const migrated = createStore(storage).migrate(() => "legacy");
+  assert.equal(migrated.player.x, player.x);
+  assert.equal(migrated.player.y, player.y);
+  assert.equal(migrated.player.firstPerson, true);
+  assert.equal(migrated.time, player.time);
+  await storage.flush();
+  const reopened = createStore(await openStorage({ backend: big, local }));
+  assert.deepEqual(reopened.load("legacy").player, migrated.player);
+});

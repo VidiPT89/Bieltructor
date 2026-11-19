@@ -1315,14 +1315,7 @@ function action(a, arg) {
     }
   } else if (a === "quit") {
     // Only the Mac app can quit; iPad and iPhone apps are closed by the system.
-    save();
-    // The last save reaches the big storage first (or a second passes).
-    Promise.race([
-      storage.flush(),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]).then(() =>
-      window.webkit?.messageHandlers?.files?.postMessage({ action: "quit" }),
-    );
+    window.webkit?.messageHandlers?.files?.postMessage({ action: "quit" });
     return;
   } else if (a === "duplicateworld") {
     if (world?.id === arg) save();
@@ -1444,6 +1437,16 @@ function save() {
     return false;
   }
 }
+// Every native Mac exit (button, menu, shortcut or last window) comes here.
+window.prepareNativeQuit = async () => {
+  if (mode === "playing") action("pause");
+  if (!save()) return false;
+  await Promise.race([
+    storage.flush(),
+    new Promise((done) => setTimeout(done, 1500)),
+  ]);
+  return true;
+};
 // Keeps a small picture of the world being played, for the world list.
 const thumbCanvas = document.createElement("canvas");
 function snapThumb() {
@@ -2731,6 +2734,9 @@ function spawn() {
 spawn();
 // Rebuilds the scene for a world: generated terrain plus the player's edits.
 function loadWorld(w) {
+  // A list entry is only a summary, never a playable save. Reject it before
+  // replacing the live world or clearing its terrain.
+  if (!validateWorld(w)) throw new Error("Invalid world");
   simulationClock.reset();
   entityInterpolation.reset();
   simulationRunning = false;
@@ -4128,6 +4134,7 @@ function pick() {
   );
   const hits = ray.intersectObjects(meshes, false);
   target = null;
+  targetAnimal = targetWater = targetLava = null;
   outline.visible = false;
   // A monster or a friendly animal in front of the blocks wins.
   targetMonster = null;
@@ -4140,7 +4147,6 @@ function pick() {
       return;
     }
   }
-  targetAnimal = null;
   const animalHit = ray.intersectObjects(animalGroup.children, true)[0];
   if (animalHit && (!hits[0] || animalHit.distance < hits[0].distance)) {
     let o = animalHit.object;
@@ -4154,8 +4160,6 @@ function pick() {
       return;
     }
   }
-  targetWater = null;
-  targetLava = null;
   for (const hit of hits) {
     const p = hitCell(hit);
     // Water and lava are looked through; a bucket can still scoop them.
@@ -5152,6 +5156,7 @@ canvas.onpointerdown = (e) => {
     (e.clientX / innerWidth) * 2 - 1,
     (-e.clientY / innerHeight) * 2 + 1,
   );
+  pick();
   pointerDown = {
     id: e.pointerId,
     x: e.clientX,
@@ -5180,6 +5185,9 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (pointerDown && e.pointerId !== pointerDown.id) return;
+  pointerKind = e.pointerType;
+  if (e.pointerType === "mouse")
+    document.documentElement.classList.remove("gamepad");
   pointer.set(
     (e.clientX / innerWidth) * 2 - 1,
     (-e.clientY / innerHeight) * 2 + 1,

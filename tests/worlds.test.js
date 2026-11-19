@@ -168,3 +168,19 @@ test("recovery bags validate their contents and preserve tool wear", () => {
   assert.deepEqual(items[3], ["dirt", 64]);
   assert.equal(items[4], null);
 });
+
+test("saving a summary or malformed world never overwrites an existing save", () => {
+  const storage = memory(),
+    store = createStore(storage);
+  store.save(newWorld({ id: "safe", now: 1 }));
+  const before = new Map(storage.data);
+  for (const invalid of [
+    store.list()[0],
+    null,
+    { ...store.load("safe"), edits: null },
+    { ...store.load("safe"), options: null },
+  ]) {
+    assert.throws(() => store.save(invalid));
+    assert.deepEqual(storage.data, before);
+  }
+});

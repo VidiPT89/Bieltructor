@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
   var web: WKWebView!
   var gamepads: GamepadBridge?
   var power: PowerWatcher?
+  private var quitPending = false
   let cloud = CloudBridge()
   let assets = LocalAssets()
   let smoke = CommandLine.arguments.contains("--smoke-test")
@@ -97,6 +98,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
   }
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard let web else { return .terminateNow }
+    if quitPending { return .terminateLater }
+    quitPending = true
+    // The page waits for its pending IndexedDB writes, with a bounded wait.
+    // Before the page is ready there is no live game to save.
+    web.callAsyncJavaScript(
+      "return await window.prepareNativeQuit?.()", arguments: [:], in: nil, in: .page
+    ) { [weak self] result in
+      self?.quitPending = false
+      if case .success(let value) = result, let saved = value as? Bool, !saved {
+        self?.window.makeKeyAndOrderFront(nil)
+        sender.reply(toApplicationShouldTerminate: false)
+      } else {
+        sender.reply(toApplicationShouldTerminate: true)
+      }
+    }
+    return .terminateLater
+  }
+
   func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void

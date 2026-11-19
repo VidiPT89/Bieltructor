@@ -6,6 +6,7 @@ import {
   height,
   key,
   GLASS,
+  SNOW,
   DOOR,
   DOOR_OPEN,
   SIZE,
@@ -1936,6 +1937,45 @@ export function installSmokeTests(g) {
       check("the workbench goes back to the game", g.mode === "playing");
       g.setBlock(benchAt, null);
 
+      check(
+        "native quit preparation saves and pauses the game",
+        (await window.prepareNativeQuit()) &&
+          g.mode === "paused" &&
+          g.store.load(g.world.id)?.id === g.world.id,
+      );
+      g.action("play");
+
+      // A world-list summary must never replace the live world.
+      const liveWorld = g.world,
+        liveBlocks = g.blocks.size;
+      let rejectedSummary = false;
+      try {
+        g.loadWorld(g.store.list()[0]);
+      } catch {
+        rejectedSummary = true;
+      }
+      check(
+        "loading a summary preserves the live world",
+        rejectedSummary &&
+          g.world === liveWorld &&
+          g.blocks.size === liveBlocks,
+      );
+
+      g.pointerKind = "pad";
+      g.$("#world").dispatchEvent(
+        new PointerEvent("pointermove", {
+          pointerType: "mouse",
+          pointerId: 78,
+          clientX: innerWidth / 2,
+          clientY: innerHeight / 2,
+          bubbles: true,
+        }),
+      );
+      check(
+        "moving the mouse takes aiming back from the controller",
+        g.pointerKind === "mouse",
+      );
+
       // Touch screens: Mine mode breaks with a finger held on a block, Build
       // mode builds (or eats) with a tap.
       const finger = (type) =>
@@ -1984,6 +2024,22 @@ export function installSmokeTests(g) {
         "letting go after mining does nothing else",
         g.inventory.count("apple") === 2,
       );
+      for (const [type, item] of [
+        [4, "wood"],
+        [SNOW, "snow"],
+      ]) {
+        g.setBlock(dirtAt, type);
+        finger("pointerdown");
+        await new Promise((done) => setTimeout(done, 260));
+        g.target = { p: dirtAt, normal: new THREE.Vector3(0, 1, 0) };
+        g.frame(g.last + 16);
+        for (let i = 0; i < 80 && g.blocks.has(key(...dirtAt)); i++) {
+          g.target = { p: dirtAt, normal: new THREE.Vector3(0, 1, 0) };
+          g.updateBreaking(0.1);
+        }
+        check(`a held finger mines ${item}`, !g.blocks.has(key(...dirtAt)));
+        finger("pointerup");
+      }
       g.updateBreaking(0.1);
       g.action("touchmode");
       check("the switch changes to Build", g.settings.touchMode === "build");

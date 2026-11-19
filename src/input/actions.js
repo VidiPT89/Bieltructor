@@ -2,7 +2,7 @@
 // or a game controller. Every input names these actions, never raw keys.
 
 // The keyboard keys for each action.
-export const KEYBOARD = {
+const KEYBOARD = {
   forward: ["KeyW", "ArrowUp"],
   backward: ["KeyS", "ArrowDown"],
   left: ["KeyA", "ArrowLeft"],

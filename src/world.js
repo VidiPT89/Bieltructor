@@ -4,8 +4,8 @@ import { BLOCKS, blockNumber } from "./blocks.js";
 // the world that is loaded (see useTerrain), so they are live bindings.
 export let SIZE = 28;
 export let WATER_LEVEL = 2.2;
-export const MAX_Y = 63,
-  MAX_SIZE = 64;
+export const MAX_Y = 63;
+const MAX_SIZE = 64;
 export const SIZES = { small: 28, medium: 48, large: 64 };
 // Block types by name. Their numbers, colours, shapes and light are in
 // blocks.js; 0 to 7 are the natural materials and amber.
@@ -19,8 +19,6 @@ export const GLASS = blockNumber("glass"),
   COAL = blockNumber("coal_ore"),
   WOOL = blockNumber("wool"),
   FARMLAND = blockNumber("farmland"),
-  // Crops: three plants with four growing stages each (18 to 29).
-  CROP_BASE = blockNumber("wheat_0"),
   SNOW = blockNumber("snow"),
   ICE = blockNumber("ice"),
   CACTUS = blockNumber("cactus"),
@@ -43,11 +41,8 @@ export const GLASS = blockNumber("glass"),
   TRAPDOOR_OPEN = blockNumber("trapdoor_open"),
   SIGN = blockNumber("sign"),
   POT = blockNumber("pot"),
-  // Wool in seven more colours (white wool is WOOL).
-  WOOL_BASE = blockNumber("wool_red"),
   // Water: a still source, then flowing water at levels 3, 2 and 1.
   WATER = blockNumber("water"),
-  FLOW_BASE = blockNumber("water_flow_3"),
   COPPER_ORE = blockNumber("copper_ore"),
   COPPER_BLOCK = blockNumber("copper_block"),
   BEE_NEST = blockNumber("bee_nest"),
@@ -65,10 +60,13 @@ export const GLASS = blockNumber("glass"),
   BLUE_FLOWER = blockNumber("blue_flower"),
   WHITE_FLOWER = blockNumber("white_flower"),
   YELLOW_FLOWER = blockNumber("yellow_flower"),
-  // Beds in six more colours (the first bed is red), and cobblestone.
-  BED_BASE = blockNumber("bed_orange"),
   COBBLESTONE = blockNumber("cobblestone"),
   TYPES = BLOCKS.length;
+// Family offsets are internal; callers use cropBlock, woolBlock, flowBlock and bedBlock.
+const CROP_BASE = blockNumber("wheat_0"),
+  WOOL_BASE = blockNumber("wool_red"),
+  FLOW_BASE = blockNumber("water_flow_3"),
+  BED_BASE = blockNumber("bed_orange");
 // How much lava a block holds: 2 for a source, 1 for flowing lava.
 export const lavaLevel = (type) =>
   type === LAVA ? 2 : type === LAVA_FLOW ? 1 : 0;

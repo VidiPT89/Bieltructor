@@ -337,9 +337,12 @@ export function createStore(storage) {
       return validateWorld(read("biel-world-" + id), { id });
     },
     save(world) {
+      if (!validateWorld(world) || typeof world.id !== "string" || !world.id)
+        throw new Error("Invalid world");
+      const entry = summary(world);
       write("biel-world-" + world.id, JSON.stringify(world));
       const index = store.list().filter((w) => w.id !== world.id);
-      index.unshift(summary(world));
+      index.unshift(entry);
       write("biel-worlds", JSON.stringify(index));
     },
     // The earlier copies of a world, newest first: when each was kept and
