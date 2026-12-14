@@ -23,3 +23,8 @@ export function sky(t) {
     sun: [Math.cos(angle), elevation, 0.35],
   };
 }
+
+// The moon goes through eight phases, one a day: 0 is full, 4 is new.
+export const MOON_PHASES = 8;
+export const moonPhase = (day) =>
+  (((Math.floor(day) - 1) % MOON_PHASES) + MOON_PHASES) % MOON_PHASES;

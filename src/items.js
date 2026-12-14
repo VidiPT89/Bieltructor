@@ -52,6 +52,7 @@ import {
   bedBlock,
   COBBLESTONE,
 } from "./world.js";
+import { BLOCKS, SHAPE_MATERIALS, blockNumber } from "./blocks.js";
 
 // Block items place the block type given by `block`.
 export const ITEMS = {
@@ -157,6 +158,11 @@ export const ITEMS = {
   cobblestone: { block: COBBLESTONE },
   sapling: { block: SAPLING },
 };
+// Slabs and stairs: one item each, whatever way the stairs are turned.
+for (const like of SHAPE_MATERIALS) {
+  ITEMS[`${like}_slab`] = { block: blockNumber(`${like}_slab`) };
+  ITEMS[`${like}_stairs`] = { block: blockNumber(`${like}_stairs`) };
+}
 // Axes, shovels and hoes in the same four materials as pickaxes and swords.
 export const TOOL_MATERIALS = ["wooden", "stone", "iron", "crystal"];
 TOOL_MATERIALS.forEach((material, i) => {
@@ -200,7 +206,8 @@ export const isItem = (id) => Object.hasOwn(ITEMS, id);
 export const maxStack = (id) => (ITEMS[id]?.tool ? 1 : 64);
 // The item that places a given block type (open doors become doors again).
 export const itemForBlock = (type) =>
-  type === GATE_OPEN
+  BLOCKS[type]?.item ??
+  (type === GATE_OPEN
     ? "gate"
     : type === TRAPDOOR_OPEN
       ? "trapdoor"
@@ -208,7 +215,7 @@ export const itemForBlock = (type) =>
         ? "door"
         : type === CAMPFIRE_OUT
           ? "campfire"
-          : Object.keys(ITEMS).find((id) => ITEMS[id].block === type);
+          : Object.keys(ITEMS).find((id) => ITEMS[id].block === type));
 
 // Every block a creative builder can pick.
 export const CREATIVE_BLOCKS = [
@@ -308,6 +315,13 @@ const FAVOURS = {
   shovel: new Set([0, 1, 3, RED_SAND, SNOW, FARMLAND]),
   shears: new Set([5, WOOL, ...WOOL_COLORS.map((color) => woolBlock(color))]),
 };
+// Slabs and stairs break like the block they are made of.
+BLOCKS.forEach((block, type) => {
+  if (!block.like) return;
+  const base = blockNumber(block.like);
+  HARDNESS[type] = HARDNESS[base] ?? 1;
+  for (const set of Object.values(FAVOURS)) if (set.has(base)) set.add(type);
+});
 export function breakTime(type, toolId) {
   const tool = ITEMS[toolId];
   if (cropInfo(type) || isPlant(type)) return 0.05;

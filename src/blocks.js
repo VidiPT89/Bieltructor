@@ -9,6 +9,9 @@
 //   clear     light passes through it
 //   boxes     its shape when it is not a whole cube: [width, height, depth, x, y, z]
 //   cross     drawn as two crossed panels of this height (plants)
+//   solid     Biel stands on its boxes, not on a whole cube (slabs, stairs)
+//   like      drawn with the picture of this block
+//   item      the item it gives back, when several blocks share one item
 //
 // Special drawings (textures) are in main.js, by the same text name.
 export const BLOCKS = [
@@ -306,6 +309,37 @@ export const BLOCKS = [
     cross: 0.8,
   },
 ];
+// Slabs and stairs in four materials. Stairs come in four turns, with the
+// high step at the back: north (-z), east, south and west.
+const LOW = [1, 0.5, 1, 0, -0.25, 0];
+const BACK_STEP = {
+  "": [1, 0.5, 0.5, 0, 0.25, -0.25],
+  _east: [0.5, 0.5, 1, 0.25, 0.25, 0],
+  _south: [1, 0.5, 0.5, 0, 0.25, 0.25],
+  _west: [0.5, 0.5, 1, -0.25, 0.25, 0],
+};
+export const SHAPE_MATERIALS = ["planks", "stone", "cobblestone", "brick"];
+for (const like of SHAPE_MATERIALS) {
+  const { color } = BLOCKS.find((block) => block.id === like);
+  BLOCKS.push({
+    id: `${like}_slab`,
+    color,
+    clear: true,
+    solid: true,
+    like,
+    boxes: [LOW],
+  });
+  for (const [turn, step] of Object.entries(BACK_STEP))
+    BLOCKS.push({
+      id: `${like}_stairs${turn}`,
+      color,
+      clear: true,
+      solid: true,
+      like,
+      item: `${like}_stairs`,
+      boxes: [LOW, step],
+    });
+}
 
 const numbers = new Map(BLOCKS.map((block, number) => [block.id, number]));
 // The saved number of a block, from its text name.

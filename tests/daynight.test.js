@@ -23,3 +23,11 @@ test("music bars are repeatable, in tune and quieter at night", () => {
   }
   assert(night < day);
 });
+
+test("the moon goes from full to new and back in eight days", async () => {
+  const { moonPhase } = await import("../src/daynight.js");
+  assert.equal(moonPhase(1), 0);
+  assert.equal(moonPhase(5), 4);
+  assert.equal(moonPhase(9), 0);
+  assert.equal(moonPhase(0), 7);
+});

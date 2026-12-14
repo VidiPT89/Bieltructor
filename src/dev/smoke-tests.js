@@ -50,6 +50,7 @@ import { ITEMS, breakTime, toolUses } from "../items.js";
 import { Inventory } from "../inventory.js";
 import { strings } from "../strings.js";
 import { emptyFurnace } from "../smelting.js";
+import { BLOCKS } from "../blocks.js";
 
 import { idbBackend } from "../storage.js";
 export function installSmokeTests(g) {
@@ -1169,6 +1170,74 @@ export function installSmokeTests(g) {
         g.blocks.get(key(gx0 + 1, g.topAt(gx0 + 1, gz0), gz0)) ===
           woolBlock("blue"),
       );
+      // Slabs and stairs: stairs turn away from Biel, and half a block is
+      // walked up without jumping.
+      g.inventory.add("planks_stairs", 1);
+      hold("planks_stairs");
+      g.yaw = Math.PI / 2;
+      const stairsAt = [gx0 + 2, g.topAt(gx0 + 2, gz0), gz0];
+      g.target = { p: stairsAt, normal: new THREE.Vector3(0, 1, 0) };
+      build();
+      check(
+        "stairs are turned to go up away from Biel",
+        BLOCKS[g.blocks.get(key(stairsAt[0], stairsAt[1] + 1, stairsAt[2]))]
+          ?.id === "planks_stairs_west",
+      );
+      const sx0 = Math.round(g.player.x),
+        sz0 = Math.round(g.player.z),
+        sy0 = 30;
+      const stepCells = [];
+      for (let dz = 1; dz >= -5; dz--) {
+        g.setBlock([sx0, sy0, sz0 + dz], 2);
+        stepCells.push([sx0, sy0, sz0 + dz]);
+        for (let y = sy0 + 1; y <= sy0 + 3; y++) {
+          g.blocks.delete(key(sx0, y, sz0 + dz));
+          stepCells.push([sx0, y, sz0 + dz]);
+        }
+      }
+      g.setBlock(
+        [sx0, sy0 + 1, sz0 - 2],
+        BLOCKS.findIndex((b) => b.id === "stone_slab"),
+      );
+      g.rebuildAt(...stepCells);
+      const autoJumpWas = g.settings.autoJump;
+      g.settings.autoJump = false;
+      g.player.set(sx0, sy0 + 0.51, sz0);
+      g.velocity = 0;
+      g.yaw = 0;
+      for (let i = 0; i < 10; i++) g.frame(g.last + 16);
+      g.keys.add("KeyW");
+      for (let i = 0; i < 40; i++) g.frame(g.last + 16);
+      g.keys.delete("KeyW");
+      for (let i = 0; i < 20; i++) g.frame(g.last + 16);
+      g.settings.autoJump = autoJumpWas;
+      check(
+        "Biel walks up onto a slab, half a block higher",
+        g.player.z < sz0 - 1.6 && Math.abs(g.player.y - (sy0 + 1.01)) < 0.16,
+      );
+      for (const [x, y, z] of stepCells) {
+        g.blocks.delete(key(x, y, z));
+        g.blocks.delete(key(x, y + 1, z));
+      }
+      g.rebuildAt(...stepCells);
+      g.spawn();
+      for (let i = 0; i < 20; i++) g.frame(g.last + 16);
+      // The moon changes from night to night, and captions name the sounds.
+      const dayWas = g.world.day,
+        fullMoon = ((g.world.day = 1), g.frame(g.last + 16), g.moonPicture);
+      g.world.day = 5;
+      g.frame(g.last + 16);
+      check("the moon has phases", g.moonPicture && g.moonPicture !== fullMoon);
+      g.world.day = dayWas;
+      g.settings.captions = true;
+      const doorAt = [gx0 + 3, g.topAt(gx0 + 3, gz0) + 1, gz0];
+      g.setBlock(doorAt, DOOR);
+      g.target = { p: doorAt, normal: new THREE.Vector3(0, 1, 0) };
+      build();
+      check("a sound caption names the door", g.captionsEl.children.length > 0);
+      g.settings.captions = false;
+      g.blocks.delete(key(...doorAt));
+      g.rebuildAt(doorAt);
       // Block light: open sky, a dark closed room, a torch, and darkness again.
       const lx0 = Math.round(g.player.x) - 6,
         lz0 = Math.round(g.player.z) - 6,

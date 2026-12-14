@@ -759,10 +759,35 @@ export const inLava = (blocks, x, y, z) =>
   isLava(blocks.get(key(Math.round(x), Math.floor(y + 0.5), Math.round(z))));
 
 function solid(blocks, x, y, z) {
-  const type = blocks.get(
-    key(Math.floor(x + 0.5), Math.floor(y + 0.5), Math.floor(z + 0.5)),
+  const cx = Math.floor(x + 0.5),
+    cy = Math.floor(y + 0.5),
+    cz = Math.floor(z + 0.5);
+  const type = blocks.get(key(cx, cy, cz));
+  if (type === undefined || passable(type)) return false;
+  // Slabs and stairs: only their boxes are in the way.
+  const block = BLOCKS[type];
+  if (!block.solid) return true;
+  return block.boxes.some(
+    ([w, h, d, ox, oy, oz]) =>
+      Math.abs(x - cx - ox) <= w / 2 &&
+      Math.abs(y - cy - oy) <= h / 2 &&
+      Math.abs(z - cz - oz) <= d / 2,
   );
-  return type !== undefined && !passable(type);
+}
+// Stairs turned so their high step is on the far side, seen from a walker
+// facing (fx, fz). Any other block stays as it is.
+export function turnedFor(type, fx, fz) {
+  const id = BLOCKS[type]?.id;
+  if (!id?.endsWith("_stairs")) return type;
+  const turn =
+    Math.abs(fx) > Math.abs(fz)
+      ? fx > 0
+        ? "_east"
+        : "_west"
+      : fz > 0
+        ? "_south"
+        : "";
+  return blockNumber(id + turn);
 }
 // Opens or closes the whole vertical door at x,y,z. Returns the keys changed.
 export function toggleDoor(blocks, x, y, z) {

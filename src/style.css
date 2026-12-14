@@ -597,6 +597,25 @@ kbd {
 #toast.show {
   transform: translate(-50%, 0);
 }
+/* Sound captions: short lines on the right, above the touch buttons. */
+.captions {
+  position: fixed;
+  right: 16px;
+  top: 38%;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  pointer-events: none;
+  z-index: 9;
+}
+.captions p {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #192424cc;
+  color: #fff2d9;
+  font-size: 13px;
+}
 [data-theme="light"] {
   --panel: #f5f0e5;
   --text: #25302b;

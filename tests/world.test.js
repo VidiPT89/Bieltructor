@@ -37,7 +37,7 @@ test("save validation rejects unsupported versions and unsafe blocks", () => {
         [0, 2, 0, null],
         [0, 0, 0, null],
         [999, 3, 0, 1],
-        [0, 3, 0, 99],
+        [0, 3, 0, 999],
         ["0", 2, 0, 1],
       ],
     }),

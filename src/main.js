@@ -33,6 +33,7 @@ import {
   DOOR_OPEN,
   seeThrough,
   fillsBlock,
+  turnedFor,
   toggleDoor,
   passable,
   PLANKS,
@@ -105,7 +106,7 @@ import { ITEMS, CREATIVE_BLOCKS, breakTime, drops, toolUses } from "./items.js";
 import { Inventory } from "./inventory.js";
 import { collectRewards } from "./loot.js";
 import { FixedStep, EntityInterpolation, TICK_SECONDS } from "./simulation.js";
-import { BLOCKS } from "./blocks.js";
+import { BLOCKS, blockNumber } from "./blocks.js";
 import { openStorage, idbBackend } from "./storage.js";
 import { step, settle } from "./entities.js";
 import {
@@ -184,7 +185,7 @@ import {
   shieldDamage,
   MAX_AIR,
 } from "./survival.js";
-import { sky, NOON } from "./daynight.js";
+import { sky, NOON, moonPhase, MOON_PHASES } from "./daynight.js";
 import {
   createStore,
   newWorld,
@@ -255,6 +256,8 @@ settings.icons = settings.icons === true;
 settings.minimap = settings.minimap !== false;
 // Walking into a step one block high hops onto it.
 settings.autoJump = settings.autoJump !== false;
+// Sound captions: a short line for each sound, with where it comes from.
+settings.captions = settings.captions === true;
 // On a touch screen: a finger held on a block mines it, or a tap builds.
 settings.touchMode = settings.touchMode === "build" ? "build" : "mine";
 if (!strings[settings.lang]) settings.lang = "pt";
@@ -377,6 +380,40 @@ const toastEl = document.createElement("div");
 toastEl.id = "toast";
 toastEl.setAttribute("role", "status");
 document.body.append(toastEl);
+const captionsEl = document.createElement("div");
+captionsEl.className = "captions";
+captionsEl.setAttribute("aria-live", "polite");
+document.body.append(captionsEl);
+// A sound caption, with an arrow towards a sound that comes from a place.
+// The same sound again only refreshes its line.
+function caption(name, at = null) {
+  if (!settings.captions || mode !== "playing") return;
+  const text = nested("captionsFor", name);
+  if (!text) return;
+  let arrow = "";
+  if (at) {
+    const dx = at.x - player.x,
+      dz = at.z - player.z,
+      ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw),
+      side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    arrow =
+      Math.abs(ahead) > Math.abs(side)
+        ? ahead > 0
+          ? "↑"
+          : "↓"
+        : side > 0
+          ? "→"
+          : "←";
+  }
+  const line =
+    [...captionsEl.children].find((el) => el.dataset.name === name) ??
+    captionsEl.appendChild(document.createElement("p"));
+  line.dataset.name = name;
+  line.textContent = `${arrow ? arrow + " " : ""}${text}`;
+  clearTimeout(line.timer);
+  line.timer = setTimeout(() => line.remove(), 2500);
+  while (captionsEl.children.length > 3) captionsEl.firstChild.remove();
+}
 function button(action, label, cls = "", arg = "", extra = "") {
   return `<button data-action="${action}" ${arg ? `data-arg="${arg}"` : ""} ${["view", "pause"].includes(action) ? `aria-label="${t(action)}"` : action === "inventory" ? `aria-label="${t("backpack")}"` : ""} ${extra} class="${cls}">${label}</button>`;
 }
@@ -494,7 +531,19 @@ function drawBlockPictures() {
   materials.forEach((material, type) => {
     try {
       let image = material?.map?.image;
-      const draw = SHAPE_PICTURES[type];
+      let draw = SHAPE_PICTURES[type];
+      // Slabs and stairs: their material cut to their side view, a low half
+      // and, for stairs, a high step on the right.
+      if (BLOCKS[type].like && image) {
+        const full = image,
+          stairs = BLOCKS[type].boxes.length > 1;
+        draw = (ctx) => {
+          const w = full.width,
+            h = full.height;
+          ctx.drawImage(full, 0, h / 2, w, h / 2, 0, 8, 16, 8);
+          if (stairs) ctx.drawImage(full, w / 2, 0, w / 2, h / 2, 8, 0, 8, 8);
+        };
+      }
       if (draw) {
         image = document.createElement("canvas");
         image.width = image.height = 16;
@@ -615,7 +664,7 @@ function render() {
   if (mode === "splash")
     content = `<div class="splash-inner"><img class="splash-logo" src="logo.webp" alt="Bieltructor"><p>${t("loading")}<span class="dots">…</span></p><p class="tip">${tip}</p></div>${credits()}`;
   if (mode === "menu")
-    content = `<header><div class="brand">${logo}</div><span class="edition">${t("edition")}</span>${button("settings", "⚙︎ <span>" + t("settings") + "</span>", "quiet")}</header><main class="intro"><div class="eyebrow"><i></i>${t("tag")}</div><h1>${t("title")}</h1><p>${t("intro")}</p><div class="menu-actions">${button("play", `${world ? t("resume") : t("start")} <span>↗︎</span>`, "primary")}${button("worlds", t("worlds"), "secondary")}${button("stickers", "📒 " + t("stickers"), "secondary")}${button("help", t("help"), "secondary")}</div><div class="world-info"><span class="world-icon">▧</span><div><strong>${world ? escapeHtml(world.name) : t("newWorld")}</strong><small>${world ? modeLabel(world) : t("noWorlds")} · ${t("storage")}</small></div></div></main><div class="biel-label"><span>BIEL</span><small>${t("ready")}</small></div><footer>${credits()}<span class="version">v2.0 · ${t("made")}</span></footer>`;
+    content = `<header><div class="brand">${logo}</div><span class="edition">${t("edition")}</span>${button("settings", "⚙︎ <span>" + t("settings") + "</span>", "quiet")}</header><main class="intro"><div class="eyebrow"><i></i>${t("tag")}</div><h1>${t("title")}</h1><p>${t("intro")}</p><div class="menu-actions">${button("play", `${world ? t("resume") : t("start")} <span>↗︎</span>`, "primary")}${button("worlds", t("worlds"), "secondary")}${button("stickers", "📒 " + t("stickers"), "secondary")}${button("help", t("help"), "secondary")}</div><div class="world-info"><span class="world-icon">▧</span><div><strong>${world ? escapeHtml(world.name) : t("newWorld")}</strong><small>${world ? modeLabel(world) : t("noWorlds")} · ${t("storage")}</small></div></div></main><div class="biel-label"><span>BIEL</span><small>${t("ready")}</small></div><footer>${credits()}<span class="version">v2.1 · ${t("made")}</span></footer>`;
   if (mode === "playing")
     content = `<div class="hud-top"><div class="world-title"><b>${escapeHtml(world.name)}</b><small>${creative() ? t("creative") : t("adventureLabel")} · <span class="clock">${clock()}</span></small></div><div>${button("touchmode", settings.touchMode === "build" ? "🧱" : "⛏️", "icon touch-only", "", `aria-label="${t(settings.touchMode === "build" ? "buildMode" : "mineMode")}"`)}${button("inventory", "🎒", "icon")}${button("view", "◉", "icon")}${button("pause", "Ⅱ", "icon")}</div></div><div class="quest-slot">${questBox()}</div>${settings.minimap ? `<canvas class="minimap" width="132" height="132" aria-hidden="true"></canvas>` : ""}<div class="crosshair">+</div><div class="hotbar-wrap">${creative() ? "" : `<div class="vitals" aria-live="polite"></div>`}<div class="material-label">${itemName(heldId())}</div><div class="draw-meter" aria-hidden="true"><i></i></div><div class="hotbar">${inventory.slots
       .slice(0, 9)
@@ -776,7 +825,7 @@ function render() {
     if (mode === "help")
       inner = `<span class="eyebrow">BIELTRUCTOR</span><h2>${t("help")}</h2><p class="help-copy">${t("helpText")}</p><p class="touch-help">${t("mobile")}</p><div class="key-demo"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>${t("space")}</kbd></div>${world && !creative() ? button("starttutorial", "🎓 " + t("startTutorial"), "wide") : ""}${button("back", t("back"), "primary wide")}`;
     if (mode === "settings")
-      inner = `<h2>${t("settings")}</h2><label>${t("language")}<select id="language"><option value="pt" ${settings.lang === "pt" ? "selected" : ""}>Português (Portugal)</option><option value="en" ${settings.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("appearance")}<select id="appearance">${["dark", "light", "system"].map((v) => `<option value="${v}" ${settings.theme === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label>${["music", "fx", "ambient"].map((k) => `<label>${t({ music: "music", fx: "sound", ambient: "ambient" }[k])} <b class="volume-value">${Math.round(settings.volume[k] * 100)}%</b><input type="range" min="0" max="100" step="5" data-volume="${k}" value="${Math.round(settings.volume[k] * 100)}"></label>`).join("")}<label>${t("minimap")}<select id="minimap"><option value="on" ${settings.minimap ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.minimap ? "selected" : ""}>${t("off")}</option></select></label><label>${t("autoJump")}<select id="autojump"><option value="on" ${settings.autoJump ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.autoJump ? "selected" : ""}>${t("off")}</option></select></label><label>${t("bigText")}<select id="bigtext"><option value="on" ${settings.bigText ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.bigText ? "selected" : ""}>${t("off")}</option></select></label><label>${t("iconsOnly")}<select id="icons"><option value="on" ${settings.icons ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.icons ? "selected" : ""}>${t("off")}</option></select></label><label>${t("quality")}<select id="quality">${["high", "low"].map((v) => `<option value="${v}" ${settings.quality === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label><div class="file-actions">${world ? button("export", t("export")) : ""}${button("import", t("import"))}</div>${cloudBridge ? `<label>${t("icloud")}<select id="cloud"><option value="on" ${settings.cloud ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.cloud ? "selected" : ""}>${t("off")}</option></select></label><p class="field-hint">${!settings.cloud ? t("icloudOff") : cloud.status === "missing" ? t("icloudMissing") : cloud.status ? t("icloudSynced", { time: cloud.status }) : t("icloudOn")}</p>` : ""}${button("parentsgate", "👪 " + t("parents"), "wide")}<small>${t("storage")}</small>${button("back", t("back"), "primary wide")}`;
+      inner = `<h2>${t("settings")}</h2><label>${t("language")}<select id="language"><option value="pt" ${settings.lang === "pt" ? "selected" : ""}>Português (Portugal)</option><option value="en" ${settings.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("appearance")}<select id="appearance">${["dark", "light", "system"].map((v) => `<option value="${v}" ${settings.theme === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label>${["music", "fx", "ambient"].map((k) => `<label>${t({ music: "music", fx: "sound", ambient: "ambient" }[k])} <b class="volume-value">${Math.round(settings.volume[k] * 100)}%</b><input type="range" min="0" max="100" step="5" data-volume="${k}" value="${Math.round(settings.volume[k] * 100)}"></label>`).join("")}<label>${t("minimap")}<select id="minimap"><option value="on" ${settings.minimap ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.minimap ? "selected" : ""}>${t("off")}</option></select></label><label>${t("autoJump")}<select id="autojump"><option value="on" ${settings.autoJump ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.autoJump ? "selected" : ""}>${t("off")}</option></select></label><label>${t("captions")}<select id="captions"><option value="on" ${settings.captions ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.captions ? "selected" : ""}>${t("off")}</option></select></label><label>${t("bigText")}<select id="bigtext"><option value="on" ${settings.bigText ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.bigText ? "selected" : ""}>${t("off")}</option></select></label><label>${t("iconsOnly")}<select id="icons"><option value="on" ${settings.icons ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.icons ? "selected" : ""}>${t("off")}</option></select></label><label>${t("quality")}<select id="quality">${["high", "low"].map((v) => `<option value="${v}" ${settings.quality === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label><div class="file-actions">${world ? button("export", t("export")) : ""}${button("import", t("import"))}</div>${cloudBridge ? `<label>${t("icloud")}<select id="cloud"><option value="on" ${settings.cloud ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.cloud ? "selected" : ""}>${t("off")}</option></select></label><p class="field-hint">${!settings.cloud ? t("icloudOff") : cloud.status === "missing" ? t("icloudMissing") : cloud.status ? t("icloudSynced", { time: cloud.status }) : t("icloudOn")}</p>` : ""}${button("parentsgate", "👪 " + t("parents"), "wide")}<small>${t("storage")}</small>${button("back", t("back"), "primary wide")}`;
     content = `<div class="modal-backdrop"><section class="panel ${["newworld", "worldsettings", "inventory", "stickers", "chest", "furnace", "bench", "trade"].includes(mode) ? "wide-panel" : ""}" role="dialog" aria-modal="true" aria-label="${t({ paused: "pause", newworld: "newWorld", worldsettings: "worldSettings", inventory: "backpack", stickers: "stickerBook", parentsgate: "parents", trade: "trades" }[mode] ?? mode)}">${inner}</section></div>`;
   }
   // A long list stays where it was when the same screen is drawn again.
@@ -811,6 +860,7 @@ function render() {
       ["icons", "icons"],
       ["minimap", "minimap"],
       ["autojump", "autoJump"],
+      ["captions", "captions"],
     ]) {
       // The iCloud choice only exists in the apps, not in a browser.
       const select = $("#" + id);
@@ -822,6 +872,7 @@ function render() {
           "icons",
           "minimap",
           "autoJump",
+          "captions",
         ].includes(prop)
           ? e.target.value === "on"
           : e.target.value;
@@ -2143,6 +2194,10 @@ const torchMaterial = materials[TORCH];
 torchMaterial.emissive.set(0xffb347);
 torchMaterial.emissiveMap = torchMaterial.map;
 torchMaterial.emissiveIntensity = 0.6;
+// Slabs and stairs wear the picture of the block they are made of.
+BLOCKS.forEach((block, type) => {
+  if (block.like) materials[type] = materials[blockNumber(block.like)];
+});
 // Building shapes made of a few boxes: [width, height, depth, x, y, z].
 function boxesGeometry(parts) {
   const geos = parts.map(([w, h, d, x, y, z]) =>
@@ -2744,7 +2799,98 @@ const disc = (color, size) => {
   return m;
 };
 const sunDisc = disc(0xfff0a8, 9),
-  moonDisc = disc(0xe9eef8, 6);
+  moonDisc = disc(0xffffff, 6);
+// The moon's eight phases, drawn once: the lit part, and a faint dark rest.
+const moonPictures = Array.from({ length: MOON_PHASES }, (_, phase) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d"),
+    r = 28,
+    turn = Math.cos((phase / MOON_PHASES) * Math.PI * 2),
+    lit = "#e9eef8",
+    dark = "rgba(70, 82, 120, 0.35)";
+  ctx.translate(32, 32);
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  // Half the disc is lit (the right while it wanes, the left while it
+  // grows back), and an ellipse adds to it or takes from it.
+  ctx.fillStyle = lit;
+  ctx.beginPath();
+  if (phase < MOON_PHASES / 2) ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  else ctx.arc(0, 0, r, Math.PI / 2, (Math.PI * 3) / 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, Math.abs(turn) * r, r, 0, 0, Math.PI * 2);
+  if (turn > 0) ctx.fill();
+  else {
+    // Cut the ellipse out of the lit half, then give it the dark rest.
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = dark;
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+});
+let moonShown = -1;
+// Now and then on a clear night, a shooting star crosses the sky.
+const shootingStar = new THREE.Line(
+  new THREE.BufferGeometry().setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(new Array(6).fill(0), 3),
+  ),
+  new THREE.LineBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0,
+    fog: false,
+    depthWrite: false,
+  }),
+);
+skyDome.add(shootingStar);
+let starTrip = null,
+  starWait = 20;
+function updateShootingStar(dt, s) {
+  const clear = rainLevel < 0.05;
+  if (!starTrip) {
+    starWait -= dt;
+    if (starWait > 0 || s.daylight > 0.1 || !clear || scenery !== "game")
+      return;
+    starWait = 25 + Math.random() * 50;
+    const u = Math.random() * Math.PI * 2;
+    starTrip = {
+      age: 0,
+      from: new THREE.Vector3(
+        Math.cos(u) * 70,
+        55 + Math.random() * 25,
+        Math.sin(u) * 70,
+      ),
+      way: new THREE.Vector3(-Math.sin(u), -0.35, Math.cos(u)).multiplyScalar(
+        45,
+      ),
+    };
+  }
+  starTrip.age += dt;
+  const k = starTrip.age / 0.9;
+  if (k >= 1 || s.daylight > 0.1) {
+    starTrip = null;
+    shootingStar.material.opacity = 0;
+    return;
+  }
+  const head = starTrip.from.clone().addScaledVector(starTrip.way, k),
+    tail = starTrip.from
+      .clone()
+      .addScaledVector(starTrip.way, Math.max(0, k - 0.18)),
+    at = shootingStar.geometry.attributes.position;
+  at.setXYZ(0, tail.x, tail.y, tail.z);
+  at.setXYZ(1, head.x, head.y, head.z);
+  at.needsUpdate = true;
+  shootingStar.material.opacity = Math.sin(k * Math.PI) * (1 - s.daylight);
+}
 const DAY_SKY = new THREE.Color(0xb6d7dc),
   NIGHT_SKY = new THREE.Color(0x0c1630),
   DUSK_SKY = new THREE.Color(0xf09a5c),
@@ -2779,6 +2925,12 @@ function applySky(time) {
   moonDisc.lookAt(camera.position);
   sunDisc.material.opacity = Math.min(1, s.daylight * 3);
   moonDisc.material.opacity = 1 - s.daylight;
+  const phase = moonPhase(world?.day ?? 1);
+  if (phase !== moonShown) {
+    moonShown = phase;
+    moonDisc.material.map = moonPictures[phase];
+    moonDisc.material.needsUpdate = true;
+  }
   stars.material.opacity = Math.max(0, 1 - s.daylight * 1.6);
   amber.emissiveIntensity = (1 - s.daylight) * 1.4;
   torchMaterial.emissiveIntensity = 0.6 + (1 - s.daylight) * 1.2;
@@ -3936,7 +4088,7 @@ function hitMonster(m, damage) {
   m.x += Math.sin(away) * 0.6;
   m.z += Math.cos(away) * 0.6;
   beepAt(700, 300);
-  sound(m.type, 0.6);
+  sound(m.type, 0.6, m);
   if (res.result === "split") {
     removeMonster(m);
     for (const side of [-0.5, 0.5])
@@ -4127,7 +4279,7 @@ function updateMonsters(dt) {
       toast(t("monsterNear"));
       beepAt(330, 520);
       beepAt(520, 330, 0.15);
-      sound(m.type, 0.7);
+      sound(m.type, 0.7, m);
     }
     let speed = MONSTERS[m.type].speed * rules().monsterSpeed,
       dir = Math.atan2(dx, dz);
@@ -4329,6 +4481,7 @@ function rainNoise(level) {
   } catch {}
 }
 function thunder() {
+  caption("thunder");
   overlay.className = "flash";
   setTimeout(() => (overlay.className = ""), 160);
   if (!settings.sound) return;
@@ -4640,7 +4793,8 @@ function footstep() {
   } catch {}
 }
 // A short sound from sounds.js (doors, chests, the furnace, monsters).
-function sound(name, volume = 1) {
+function sound(name, volume = 1, at = null) {
+  caption(name, at);
   if (!settings.sound) return;
   try {
     playVoice(audioContext(), name, settings.volume.fx * volume);
@@ -4648,6 +4802,7 @@ function sound(name, volume = 1) {
 }
 // An animal says something, softer when it is further away.
 function animalVoice(a) {
+  caption(a.type, a);
   if (!settings.sound) return;
   const far = Math.hypot(a.x - player.x, a.z - player.z);
   try {
@@ -5454,7 +5609,8 @@ function edit(place) {
       (blocks.has(k) && !isLiquid(blocks.get(k)))
     )
       return;
-    const type = held.block,
+    // Stairs go up away from Biel, the way he is looking.
+    const type = turnedFor(held.block, -Math.sin(yaw), -Math.cos(yaw)),
       wasWater = blocks.get(k);
     // A sapling only takes root on grass or dirt.
     if (
@@ -5732,8 +5888,14 @@ function movePlayer(dt) {
   ]) {
     player[axis] += amount;
     if (collides(blocks, player)) {
-      player[axis] -= amount;
-      bumped = true;
+      // Slabs and stairs: half a block is stepped up without jumping.
+      player.y += 0.55;
+      if (grounded && !flying && !collides(blocks, player)) velocity = 0;
+      else {
+        player.y -= 0.55;
+        player[axis] -= amount;
+        bumped = true;
+      }
     }
     player[axis] = Math.max(-SIZE + 0.3, Math.min(SIZE - 0.3, player[axis]));
   }
@@ -6148,6 +6310,7 @@ function frame(now) {
   clouds.rotation.y = elapsed * 0.003;
   // The menu always shows a sunny day; the game follows the clock.
   const skyNow = applySky(scenery === "game" ? skyTime() : NOON + 0.03);
+  updateShootingStar(dt, skyNow);
   cullChunks();
   updateTorchLights(dt, skyNow.daylight);
   paintAll(0.5 + 0.5 * skyNow.daylight);
@@ -6738,5 +6901,11 @@ installSmokeTests({
   },
   set yaw(v) {
     yaw = v;
+  },
+  get moonPicture() {
+    return moonDisc.material.map;
+  },
+  get captionsEl() {
+    return captionsEl;
   },
 });

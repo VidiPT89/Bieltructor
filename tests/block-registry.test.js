@@ -95,6 +95,26 @@ const SAVED_NUMBERS = [
   "bed_black",
   "cobblestone",
   "sapling",
+  "planks_slab",
+  "planks_stairs",
+  "planks_stairs_east",
+  "planks_stairs_south",
+  "planks_stairs_west",
+  "stone_slab",
+  "stone_stairs",
+  "stone_stairs_east",
+  "stone_stairs_south",
+  "stone_stairs_west",
+  "cobblestone_slab",
+  "cobblestone_stairs",
+  "cobblestone_stairs_east",
+  "cobblestone_stairs_south",
+  "cobblestone_stairs_west",
+  "brick_slab",
+  "brick_stairs",
+  "brick_stairs_east",
+  "brick_stairs_south",
+  "brick_stairs_west",
 ];
 // How the blocks behaved before the table existed.
 const WALK_THROUGH = [
@@ -179,6 +199,26 @@ const LIGHT_PASSES = [
   "bed_purple",
   "bed_black",
   "sapling",
+  "planks_slab",
+  "planks_stairs",
+  "planks_stairs_east",
+  "planks_stairs_south",
+  "planks_stairs_west",
+  "stone_slab",
+  "stone_stairs",
+  "stone_stairs_east",
+  "stone_stairs_south",
+  "stone_stairs_west",
+  "cobblestone_slab",
+  "cobblestone_stairs",
+  "cobblestone_stairs_east",
+  "cobblestone_stairs_south",
+  "cobblestone_stairs_west",
+  "brick_slab",
+  "brick_stairs",
+  "brick_stairs_east",
+  "brick_stairs_south",
+  "brick_stairs_west",
 ];
 const GIVES_LIGHT = {
   amber: 15,
@@ -225,7 +265,18 @@ test("walking through, letting light pass and glowing match the old rules", () =
 });
 
 test("every entry of the block table is well formed", () => {
-  const known = ["id", "color", "light", "passable", "clear", "boxes", "cross"];
+  const known = [
+    "id",
+    "color",
+    "light",
+    "passable",
+    "clear",
+    "boxes",
+    "cross",
+    "solid",
+    "like",
+    "item",
+  ];
   const seen = new Set();
   for (const block of BLOCKS) {
     assert.match(block.id, /^[a-z][a-z0-9_]*$/);

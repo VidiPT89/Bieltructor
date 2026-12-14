@@ -1,4 +1,5 @@
 // A visual recipe book: no grid to memorise, just what you need.
+import { SHAPE_MATERIALS } from "./blocks.js";
 export const RECIPES = [
   { id: "planks", out: ["planks", 4], needs: { wood: 1 } },
   { id: "stick", out: ["stick", 4], needs: { planks: 2 } },
@@ -211,6 +212,21 @@ export const RECIPES = [
     needs: { gold_ingot: 4 },
     bench: true,
   },
+  // Slabs (half a block) and stairs from planks, stone, cobblestone or brick.
+  ...SHAPE_MATERIALS.flatMap((like) => [
+    {
+      id: `${like}_slab`,
+      out: [`${like}_slab`, 6],
+      needs: { [like]: 3 },
+      bench: true,
+    },
+    {
+      id: `${like}_stairs`,
+      out: [`${like}_stairs`, 4],
+      needs: { [like]: 6 },
+      bench: true,
+    },
+  ]),
   // Cobblestone for rougher walls, and beds in the colours of the wool.
   { id: "cobblestone", out: ["cobblestone", 2], needs: { stone: 2 } },
   {

@@ -87,6 +87,7 @@ No **Médio** e no **Difícil** as ferramentas gastam-se com o uso. Aparece uma 
 
 ## Construir com formas e cores
 
+- **Meias-lajes e escadas** de tábuas, pedra, pedra partida e tijolo (na bancada: 3 dão 6 meias-lajes, 6 dão 4 escadas). As escadas sobem para o lado para onde estás a olhar, e o Biel sobe meio bloco a andar, sem saltar.
 - **Escada de mão** para subir paredes, **vedação**, **portão** e **alçapão** (abrem e fecham), **placa** onde escreves um nome e **vaso**.
 - **Tintas** de flores, trigo, catos, cristal e carvão (e misturas para laranja e roxo) pintam a **lã**. A flor azul e a flor amarela também dão tinta. Uma ovelha pintada dá lã dessa cor.
 - **Fogueira** (3 paus e 1 carvão): ilumina como uma tocha grande. A chuva apaga-a se não tiver telhado; toca-lhe para a acender outra vez.
@@ -139,7 +140,7 @@ Com **Animais só amigos** ligado (como vem no Pacífico), os animais nunca se m
 
 **Amigos:** o cão, o gato e o cavalo ficam teus amigos e escolhes o nome deles. O cão e o gato seguem-te; usa-os outra vez para se sentarem. Para **montar o cavalo**, usa-o; para descer carrega em C, em Descer ou em B no comando.
 
-**Salto automático:** ao andar contra um degrau de um bloco, o Biel sobe sozinho. Podes desligar isto nas Definições. A cavalo andas o dobro e saltas mais alto.
+**Salto automático:** ao andar contra um degrau de um bloco, o Biel sobe sozinho. Podes desligar isto nas Definições. Também nas Definições: **Legendas de sons**, uma linha curta para cada animal, monstro, porta, baú e trovão, com uma seta para o lado de onde vem o som. A cavalo andas o dobro e saltas mais alto.
 
 ## Monstros
 

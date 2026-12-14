@@ -103,3 +103,37 @@ test("beds come in more colours and all of them are beds; cobblestone is made fr
   assert(RECIPES.some((r) => r.out[0] === "cobblestone"));
   assert.equal(SMELT.cobblestone, "stone");
 });
+
+test("slabs and stairs: Biel stands on their boxes, stairs turn, one item each", async () => {
+  const { turnedFor } = await import("../src/world.js");
+  const { blockNumber, BLOCKS } = await import("../src/blocks.js");
+  const blockId = (n) => BLOCKS[n].id;
+  const { ITEMS, itemForBlock, breakTime } = await import("../src/items.js");
+  const { RECIPES } = await import("../src/recipes.js");
+  const slab = blockNumber("stone_slab");
+  const blocks = new Map([[key(0, 1, 0), slab]]);
+  // On a slab the feet are half a block lower than on a whole block.
+  assert(!collides(blocks, { x: 0, y: 1, z: 0 }));
+  assert(collides(blocks, { x: 0, y: 0.8, z: 0 }));
+  // Stairs: the high step is on the far side from the walker.
+  const stairs = blockNumber("planks_stairs");
+  assert.equal(blockId(turnedFor(stairs, 0, -1)), "planks_stairs");
+  assert.equal(blockId(turnedFor(stairs, 1, 0)), "planks_stairs_east");
+  assert.equal(blockId(turnedFor(stairs, 0, 1)), "planks_stairs_south");
+  assert.equal(blockId(turnedFor(stairs, -1, 0)), "planks_stairs_west");
+  assert.equal(turnedFor(slab, 1, 0), slab);
+  const east = blockNumber("planks_stairs_east");
+  blocks.set(key(0, 1, 0), east);
+  // Low on the west half, high on the east half.
+  assert(!collides(blocks, { x: -0.3, y: 1, z: 0 }));
+  assert(collides(blocks, { x: 0.3, y: 1, z: 0 }));
+  // Every turn gives back the same item, and breaks like planks.
+  assert.equal(itemForBlock(east), "planks_stairs");
+  assert.equal(ITEMS.planks_stairs.block, stairs);
+  assert.equal(
+    breakTime(east, "wooden_axe"),
+    breakTime(blockNumber("planks"), "wooden_axe"),
+  );
+  for (const id of ["stone_slab", "brick_stairs", "cobblestone_slab"])
+    assert(RECIPES.some((r) => r.out[0] === id));
+});

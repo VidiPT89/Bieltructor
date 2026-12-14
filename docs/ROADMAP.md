@@ -10,9 +10,9 @@ Last updated: 2026-12-14 (villages and trading, boats, saplings, auto-jump; cave
 |---|---|---|---|
 | 0 Foundations | **in progress (0a, 0b, 0c and the first part of 0d done)** | Plain blocks drawn as one mesh a chunk from a texture atlas, one block table with text IDs, rules in fixed ticks of 20 a second with interpolated drawing, chunks of 16 × 16 with only the edited chunk redrawn, input action layer, F3 overlay, saves that keep only the changes from the seed, seeded terrain, data tables for items, recipes, animals, monsters and difficulty | See "Phase 0 in parts" below |
 | 1 Worlds, modes, difficulty | mostly done | New-world screen with preview, Creative and Adventure, four difficulties in `difficultyRules`, six worlds with rename, duplicate, export, import and delete, three sizes for new worlds (Small 57, Medium 97, Open 257) | Flat, islands-only and single-biome worlds; a 512 size (needs chunks loaded around Biel); welcome chest; structures switch; photo mode; magic panel; "one life"; eight worlds instead of six |
-| 2 Day, night, light, weather | mostly done | Day and night, block light 0 to 15 in two channels, beds, rain, snow, storms, campfires put out by rain | Moon phases, shooting stars, ambient occlusion, rainbow, fog, wind, light in the hand, seasons |
+| 2 Day, night, light, weather | mostly done | Day and night, moon phases, shooting stars, block light 0 to 15 in two channels, beds, rain, snow, storms, campfires put out by rain | Ambient occlusion, rainbow, fog, wind, light in the hand, seasons |
 | 3 World generation | partly done | Six biomes, caves with lakes, cave mouths from the surface, big caverns and cave mushrooms (generation 4), villages with villagers who trade (generation 5), saplings, ores by depth, water and lava that flow, ruins, cabins and wells with seeded treasure | Height 96, most biomes, tree kinds, deep stone, falling sand, the larger structures |
-| 4 Blocks, items, crafting, farm | partly done | About 75 blocks, building shapes, five tool families in four materials, dyes, backpack, recipe book, workbench with nine squares, furnace, chests, three crops, fishing | Stairs, slabs and walls; armour; gold tools; anvil; dropped items on the ground; recipe unlocking; most decoration blocks; composter |
+| 4 Blocks, items, crafting, farm | partly done | About 95 blocks, building shapes, slabs and stairs, five tool families in four materials, dyes, backpack, recipe book, workbench with nine squares, furnace, chests, three crops, fishing | Walls; armour; gold tools; anvil; dropped items on the ground; recipe unlocking; most decoration blocks; composter |
 | 5 Animals | partly done | Chicken, cow, sheep, pig, rabbit, dog, cat, horse, babies, taming, riding, "animals only friends", bees, birds and fish as ambience | The other animals, leads, name tags, saddles, entity limits per quality |
 | 6 Monsters | partly done | Sleepy, Jelly, Bony archer, woolly Spider, Puffy, mist Ghost, with the "never on Peaceful" and "never when off" rules tested | Muddy, Paper mummy, Sneak, Grumpy puffer, Clumsy witch, mini-bosses, mischief night, buildable guardians |
 | 7 Health, hunger, combat | mostly done | Hearts, food, air, falls, bow, shield, falling asleep, lost backpack | Stars (experience), knockback, soft aim assist |
@@ -21,12 +21,12 @@ Last updated: 2026-12-14 (villages and trading, boats, saplings, auto-jump; cave
 | 10 Spark circuits | not started | | Everything |
 | 11 Magic | not started | | Everything |
 | 12 Other worlds and the final boss | not started | | Everything |
-| 13 Interface and accessibility | partly done | HUD, minimap and big map, large text, icons instead of words, Mine / Build switch on touch, auto-jump | Dressing Biel, sound captions, colour-blind modes, left-handed layout, movable touch buttons |
+| 13 Interface and accessibility | partly done | HUD, minimap and big map, large text, icons instead of words, Mine / Build switch on touch, auto-jump, sound captions | Dressing Biel, colour-blind modes, left-handed layout, movable touch buttons |
 | 14 Tutorial and challenges | partly done | Guided tutorial, thirteen stickers in a book shared by all worlds | Challenge tree with eight branches, per-world statistics |
 | 15 Sound and music | mostly done | Sounds and music made live, footsteps by ground, voices, cave music, three volumes | Positional sound, music per place, record player, a "creatures" volume |
 | 16 Platforms | mostly done | Mac, iPad and iPhone layouts, controllers, optional iCloud, Low Power Mode, release scripts | Controller remapping, a "High" quality, real-device and real-iCloud validation |
 | 17 Playing together | not started | | Everything (an extra) |
-| 18 Parents, saving, tests, docs | partly done | Parents' corner, validated import, autosave, automatic backups (last three per world) with Restore, 182 unit tests, 266 in-game checks, UI test, `docs/ARCHITECTURE.md` | Parents' summary |
+| 18 Parents, saving, tests, docs | partly done | Parents' corner, validated import, autosave, automatic backups (last three per world) with Restore, 184 unit tests, 270 in-game checks, UI test, `docs/ARCHITECTURE.md` | Parents' summary |
 
 ## Phase 0 in parts
 
