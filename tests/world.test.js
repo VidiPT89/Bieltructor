@@ -60,7 +60,20 @@ test("saved player position is validated and clamped", () => {
       pitch: 9,
       firstPerson: "yes",
     }),
-    { x: 1, y: 3, z: -2, yaw: 0.5, pitch: 1.15, firstPerson: false },
+    {
+      x: 1,
+      y: 3,
+      z: -2,
+      yaw: 0.5,
+      pitch: 1.15,
+      firstPerson: false,
+      boat: false,
+    },
+  );
+  // Biel saved sitting in a boat gets back into it.
+  assert.equal(
+    validatePlayer({ x: 1, y: 3, z: 0, yaw: 0, pitch: 0, boat: true }).boat,
+    true,
   );
 });
 

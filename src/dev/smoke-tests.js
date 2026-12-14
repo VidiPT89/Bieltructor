@@ -1643,6 +1643,71 @@ export function installSmokeTests(g) {
         "an edit only redraws its own chunk",
         g.isRendered(ex, ey, ez) && otherChunk[1].meshes[0] === untouched,
       );
+      // Boats: on the sea Biel sits in one and paddles; the boat stops at
+      // the shore, and getting out puts it back in the backpack.
+      {
+        const sea = (x, z) =>
+          isSea(Math.round(x), Math.round(z)) &&
+          g.topAt(Math.round(x), Math.round(z)) + 0.5 < WATER_LEVEL - 0.4;
+        let shore = null;
+        for (let x = 46; x >= -46 && !shore; x--)
+          for (let z = -46; z <= 42; z++)
+            if (
+              sea(x, z) &&
+              sea(x, z + 1) &&
+              sea(x, z + 2) &&
+              sea(x, z + 3) &&
+              sea(x, z + 4) &&
+              !sea(x, z - 1) &&
+              height(x, z - 1) > WATER_LEVEL
+            ) {
+              shore = [x, z];
+              break;
+            }
+        check("the island has a shore with sea", shore);
+        const playMode = g.world.mode,
+          slot0 = g.inventory.slots[0];
+        g.world.mode = "adventure";
+        g.player.set(shore[0], WATER_LEVEL - 1, shore[1] + 4);
+        hold("boat");
+        g.launchBoat();
+        check(
+          "a boat goes on the sea and Biel sits in it",
+          g.boating &&
+            !g.inventory.count("boat") &&
+            Math.abs(g.player.y - (WATER_LEVEL - 0.45)) < 0.01,
+        );
+        // Facing the land (north is -z): the boat paddles up to the shore
+        // and stops there.
+        g.yaw = 0;
+        const boatStart = g.player.z;
+        g.keys.add("KeyW");
+        for (let i = 0; i < 60; i++) g.frame(g.last + 16);
+        g.keys.delete("KeyW");
+        check(
+          "the boat paddles and stops at the shore",
+          g.boating &&
+            boatStart - g.player.z > 2 &&
+            sea(g.player.x, g.player.z),
+        );
+        g.leaveBoat();
+        check(
+          "getting out puts the boat back in the backpack",
+          !g.boating && g.inventory.count("boat") === 1,
+        );
+        g.player.set(
+          shore[0],
+          height(shore[0], shore[1] - 1) + 1,
+          shore[1] - 1,
+        );
+        hold("boat");
+        g.target = null;
+        g.launchBoat();
+        check("a boat does not go on land", !g.boating);
+        g.inventory.slots[0] = slot0;
+        g.world.mode = playMode;
+        g.spawn();
+      }
       // An open world: 257 blocks wide, built after a note on screen.
       g.save();
       const mediumId = g.world.id;

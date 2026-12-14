@@ -132,6 +132,7 @@ import {
   nameTag,
   arrow,
   bird,
+  boat as boatModel,
   bee,
   fish,
 } from "./models.js";
@@ -625,7 +626,7 @@ function render() {
       )
       .join(
         "",
-      )}</div><div class="hint">${t(creative() ? "hint" : "hintAdventure")}</div></div><div class="touch-controls"><div class="dpad"><button data-key="forward" aria-label="${t("forward")}">↑</button><button data-key="left" aria-label="${t("left")}">←</button><button data-key="backward" aria-label="${t("backward")}">↓</button><button data-key="right" aria-label="${t("right")}">→</button></div><div class="touch-actions"><button data-key="run" ${say("run")}>${word("run")}</button><button data-key="break" ${say("break")}>${word("break")}</button>${button("place", word("place"), "", "", say("place"))}${button("attack", word("attack"), "attack-btn hidden", "", say("attack"))}<button data-key="jump" ${say("jump")}>${word("jump")}</button>${flying || riding ? `<button data-key="down" ${say("descend")}>${word("descend")}</button>` : ""}</div></div>`;
+      )}</div><div class="hint">${t(creative() ? "hint" : "hintAdventure")}</div></div><div class="touch-controls"><div class="dpad"><button data-key="forward" aria-label="${t("forward")}">↑</button><button data-key="left" aria-label="${t("left")}">←</button><button data-key="backward" aria-label="${t("backward")}">↓</button><button data-key="right" aria-label="${t("right")}">→</button></div><div class="touch-actions"><button data-key="run" ${say("run")}>${word("run")}</button><button data-key="break" ${say("break")}>${word("break")}</button>${button("place", word("place"), "", "", say("place"))}${button("attack", word("attack"), "attack-btn hidden", "", say("attack"))}<button data-key="jump" ${say("jump")}>${word("jump")}</button>${flying || riding || boating ? `<button data-key="down" ${say("descend")}>${word("descend")}</button>` : ""}</div></div>`;
   if (mode === "conflict" && cloud.conflicts[0]) {
     const c = cloud.conflicts[0],
       when = (d) =>
@@ -1453,7 +1454,7 @@ function saveData() {
   return snapshotWorld(world, {
     edits,
     player,
-    view: { yaw, pitch, firstPerson },
+    view: { yaw, pitch, firstPerson, boat: boating },
     health: vitals.health,
     food: vitals.food,
     time: timeOfDay,
@@ -2910,6 +2911,10 @@ function loadWorld(w) {
   timeOfDay = w.time;
   flying = false;
   inventory = Inventory.from(w.inventory);
+  // Saved in a boat: back in it, or the boat goes back into the backpack.
+  boating = !!w.player?.boat && seaUnder(player.x, player.z);
+  if (w.player?.boat && !boating && w.mode !== "creative")
+    inventory.add("boat", 1);
   vitals = createVitals(w.player?.health, w.player?.food);
   applyParentLimits();
   questShown = "";
@@ -2996,6 +3001,7 @@ const pressed = (name) =>
 function trigger(name) {
   if (name === "jump") jumpTapped();
   else if (name === "down" && riding) dismount();
+  else if (name === "down" && boating) leaveBoat();
   else if (name === "place") edit(true);
   else if (name === "attack") attack();
   else if (name === "backpack") action("inventory");
@@ -5118,6 +5124,10 @@ function edit(place) {
     shootBow(drawnAt);
     return;
   }
+  if (place && heldId() === "boat") {
+    launchBoat();
+    return;
+  }
   // Fishing: cast the line onto water in front of Biel.
   if (place && ITEMS[heldId()]?.tool === "rod") {
     castLine();
@@ -5496,6 +5506,7 @@ const motion = { moving: false, speed: 0, heading: 0 };
 // A quick tap on Jump between two ticks still counts.
 let jumpQueued = false;
 function movePlayer(dt) {
+  if (boating) return paddle(dt);
   let dx = Number(pressed("right")) - Number(pressed("left")),
     dz = Number(pressed("forward")) - Number(pressed("backward"));
   const len = Math.hypot(dx, dz) || 1,
@@ -5589,6 +5600,91 @@ function movePlayer(dt) {
       }
       peakY = null;
     } else peakY = Math.max(peakY ?? player.y, player.y);
+  }
+}
+// Boats: Biel sits in one on the sea and paddles fast. Jump or Down gets
+// him out (into the water, next to the land), and the boat goes back
+// into the backpack.
+let boating = false;
+const boatMesh = boatModel();
+boatMesh.visible = false;
+scene.add(boatMesh);
+// Sea deep enough for a boat under this spot.
+function seaUnder(x, z) {
+  const bx = Math.round(x),
+    bz = Math.round(z);
+  return (
+    Math.abs(bx) <= SIZE &&
+    Math.abs(bz) <= SIZE &&
+    isSea(bx, bz) &&
+    topAt(bx, bz) + 0.5 < WATER_LEVEL - 0.4
+  );
+}
+const BOAT_Y = () => WATER_LEVEL - 0.45;
+function launchBoat() {
+  const aim = new THREE.Raycaster();
+  aim.setFromCamera(
+    (firstPerson && pointerKind !== "touch") || pointerKind === "pad"
+      ? center
+      : pointer,
+    camera,
+  );
+  const hit = aim.intersectObject(water)[0];
+  const spot = seaUnder(player.x, player.z)
+    ? [player.x, player.z]
+    : hit && hit.point.distanceTo(player) < 6
+      ? [hit.point.x, hit.point.z]
+      : null;
+  if (!spot || !seaUnder(...spot)) return flashLabel(t("boatNeedsSea"));
+  if (riding) dismount();
+  if (flying) setFlying(false);
+  if (!creative()) inventory.takeFrom(selected);
+  boating = true;
+  player.set(spot[0], BOAT_Y(), spot[1]);
+  velocity = 0;
+  peakY = null;
+  toast(t("boatIn"));
+  beepAt(330, 500);
+  render();
+}
+function leaveBoat() {
+  if (!boating) return;
+  boating = false;
+  if (!creative()) giveRewards([["boat", 1]]);
+  toast(t("boatOut"));
+  render();
+}
+function paddle(dt) {
+  let dx = Number(pressed("right")) - Number(pressed("left")),
+    dz = Number(pressed("forward")) - Number(pressed("backward"));
+  const len = Math.hypot(dx, dz) || 1,
+    speed = pressed("run") ? 9 : 6;
+  dx /= len;
+  dz /= len;
+  const vx = (Math.cos(yaw) * dx - Math.sin(yaw) * dz) * speed * dt,
+    vz = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) * speed * dt;
+  // The boat stops at the shore: the bow must still be over the sea.
+  for (const [axis, amount] of [
+    ["x", vx],
+    ["z", vz],
+  ]) {
+    const ahead = player[axis] + amount + Math.sign(amount) * 0.6;
+    if (
+      amount &&
+      seaUnder(axis === "x" ? ahead : player.x, axis === "z" ? ahead : player.z)
+    )
+      player[axis] += amount;
+  }
+  player.y = BOAT_Y();
+  velocity = 0;
+  grounded = false;
+  peakY = null;
+  motion.moving = !!(dx || dz);
+  motion.speed = speed;
+  if (motion.moving) motion.heading = Math.atan2(vx, vz);
+  if (pressed("jump") || jumpQueued) {
+    leaveBoat();
+    velocity = 5;
   }
 }
 // Auto-jump: a step one block high in the way, with room above it and
@@ -5773,6 +5869,12 @@ function frame(now) {
     }
     biel.position.copy(playerShown);
     if (riding) biel.position.y += 0.75;
+    boatMesh.visible = boating;
+    if (boating) {
+      biel.position.y += 0.2;
+      boatMesh.position.set(playerShown.x, WATER_LEVEL - 0.2, playerShown.z);
+      boatMesh.rotation.y = biel.rotation.y;
+    }
     biel.visible = !firstPerson;
     if (motion.moving) biel.rotation.y = motion.heading;
     const stride = motion.moving
@@ -5966,6 +6068,15 @@ window.importNativeWorld = (json) => {
 };
 // The in-game checks live in dev/smoke-tests.js; they see the game through these.
 installSmokeTests({
+  get boating() {
+    return boating;
+  },
+  get launchBoat() {
+    return launchBoat;
+  },
+  get leaveBoat() {
+    return leaveBoat;
+  },
   get growTree() {
     return growTree;
   },

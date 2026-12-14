@@ -276,6 +276,18 @@ export function bird() {
   return g;
 }
 
+// A wooden boat: a flat bottom, two sides, a bow and a stern.
+export function boat() {
+  const g = new THREE.Group();
+  box(g, [0.9, 0.12, 1.7], [0, 0, 0], 0x9a6a3c);
+  for (const side of [-1, 1])
+    box(g, [0.1, 0.34, 1.7], [side * 0.45, 0.17, 0], 0xb07a45);
+  for (const end of [-1, 1])
+    box(g, [0.9, 0.34, 0.1], [0, 0.17, end * 0.85], 0xb07a45);
+  box(g, [0.8, 0.06, 0.18], [0, 0.26, -0.2], 0x7a4d2c);
+  return g;
+}
+
 // A round little bee with stripes and buzzing wings.
 export function bee() {
   const g = new THREE.Group();

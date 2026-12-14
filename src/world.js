@@ -660,7 +660,7 @@ export function validateSave(raw, size = SIZE) {
 }
 export function validatePlayer(raw) {
   if (!raw) return null;
-  const { x, y, z, yaw, pitch, firstPerson } = raw;
+  const { x, y, z, yaw, pitch, firstPerson, boat } = raw;
   if (![x, y, z, yaw, pitch].every(Number.isFinite)) return null;
   if (
     Math.abs(x) > MAX_SIZE ||
@@ -676,5 +676,6 @@ export function validatePlayer(raw) {
     yaw,
     pitch: Math.max(-0.25, Math.min(1.15, pitch)),
     firstPerson: firstPerson === true,
+    boat: boat === true,
   };
 }

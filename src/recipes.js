@@ -53,6 +53,7 @@ export const RECIPES = [
     bench: true,
   },
   { id: "chest", out: ["chest", 1], needs: { planks: 8 }, bench: true },
+  { id: "boat", out: ["boat", 1], needs: { planks: 5 }, bench: true },
   { id: "furnace", out: ["furnace", 1], needs: { stone: 8 }, bench: true },
   {
     id: "stone_brick",

@@ -114,6 +114,7 @@ export const ITEMS = {
   golden_apple: { icon: "🍏", food: 8, heal: 10 },
   bow: { icon: "🏹", tool: "bow", tier: 1 },
   shield: { icon: "🛡️", tool: "shield", tier: 1, uses: 120 },
+  boat: { icon: "🛶" },
   ladder: { block: LADDER },
   fence: { block: FENCE },
   gate: { block: GATE },
