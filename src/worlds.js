@@ -250,13 +250,14 @@ export function validateWorld(raw, { id, now = Date.now(), name } = {}) {
         z,
         items: Inventory.from(items, Math.min(items.length, 36)).toJSON(),
       }));
-  // Chests and furnaces are stored by block position ("x,y,z").
+  // Chests and furnaces are stored by block position ("x,y,z"). The limit
+  // only keeps a broken file small: no one places this many.
   const byPlace = (o) =>
     o && typeof o === "object" && !Array.isArray(o)
       ? Object.fromEntries(
           Object.entries(o)
             .filter(([k]) => /^-?\d+,-?\d+,-?\d+$/.test(k))
-            .slice(0, 200),
+            .slice(0, 5000),
         )
       : {};
   world.chests = byPlace(raw.chests);

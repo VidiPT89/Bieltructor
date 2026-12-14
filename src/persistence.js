@@ -60,13 +60,14 @@ export function snapshotWorld(
   world.creatures = animals.map(
     ({ mesh, timer, walking, bite, ...data }) => data,
   );
-  world.monsters = monsters.map(({ type, x, y, z, hp, small }) => ({
+  world.monsters = monsters.map(({ type, x, y, z, hp, small, cave }) => ({
     type,
     x,
     y,
     z,
     hp,
     small,
+    cave: cave === true,
   }));
   world.updatedAt = Date.now();
   return world;

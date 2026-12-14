@@ -86,3 +86,10 @@ test("the compass names directions the way the map shows them", async () => {
   assert.equal(directionTo(7, -7), "northeast");
   assert.equal(directionTo(-7, 7), "southwest");
 });
+
+test("a world with many edits can still be saved", () => {
+  const edits = [];
+  for (let i = 0; i < 60000; i++)
+    edits.push([i % 50, 5, Math.floor(i / 50) % 50, 0]);
+  assert.ok(validateSave({ version: 1, edits }));
+});

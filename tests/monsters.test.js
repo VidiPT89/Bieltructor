@@ -93,11 +93,11 @@ test("monsters saved with the world are cleaned up when loading", async () => {
     { type: "sleepy", x: 1, y: 3, z: 1, hp: 99 },
     { type: "dragon", x: 1, y: 3, z: 1, hp: 2 },
     { type: "jelly", x: 1, y: 3, z: 1, hp: 0 },
-    { type: "archer", x: 1, y: 3, z: 1, hp: 2, small: true },
+    { type: "archer", x: 1, y: 3, z: 1, hp: 2, small: true, cave: true },
   ]);
   assert.deepEqual(out, [
-    { type: "sleepy", x: 1, y: 3, z: 1, hp: 4, small: false },
-    { type: "archer", x: 1, y: 3, z: 1, hp: 2, small: false },
+    { type: "sleepy", x: 1, y: 3, z: 1, hp: 4, small: false, cave: false },
+    { type: "archer", x: 1, y: 3, z: 1, hp: 2, small: false, cave: true },
   ]);
 });
 

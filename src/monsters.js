@@ -147,5 +147,6 @@ export function validateMonsters(raw) {
       z: m.z,
       hp: Math.min(m.hp, MONSTERS[m.type].hp),
       small: m.type === "jelly" && m.small === true,
+      cave: m.cave === true,
     }));
 }

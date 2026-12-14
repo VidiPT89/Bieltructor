@@ -2867,6 +2867,8 @@ function spawn() {
   }
   while (collides(blocks, player) && player.y < 33) player.y++;
   velocity = 0;
+  // Sent home in the middle of a jump or fall: no fall damage on arrival.
+  peakY = null;
 }
 spawn();
 // Rebuilds the scene for a world: generated terrain plus the player's edits.
@@ -2973,10 +2975,12 @@ function loadWorld(w) {
   )) {
     const m = addMonster(saved.type, saved, saved.small, true);
     m.hp = saved.hp;
+    m.cave = saved.cave;
     m.warned = true;
   }
   rebuildBackpacks();
   refreshSigns();
+  Object.assign(lastSafe, player);
   selected = 0;
   if (!inventory.slots.some(Boolean)) {
     // A fresh backpack: building blocks in Creative, a few apples in Adventure.
@@ -2992,7 +2996,7 @@ function loadWorld(w) {
         "door",
         "torch",
       ].forEach((id, i) => (inventory.slots[i] = { id, count: 1 }));
-    else inventory.add("apple", 3);
+    else if (!w.player) inventory.add("apple", 3);
   }
   document.documentElement.classList.toggle("first-person", firstPerson);
 }
@@ -3979,7 +3983,10 @@ function preyNearby() {
   if (targetAnimal && canHunt(targetAnimal)) return targetAnimal;
   return animals
     .filter(
-      (a) => canHunt(a) && Math.hypot(a.x - player.x, a.z - player.z) < 3.2,
+      (a) =>
+        a.mesh.visible &&
+        canHunt(a) &&
+        Math.hypot(a.x - player.x, a.z - player.z) < 3.2,
     )
     .sort(
       (a, b) =>
@@ -4434,7 +4441,11 @@ function pick() {
       return;
     }
   }
-  const animalHit = ray.intersectObjects(animalGroup.children, true)[0];
+  // Animals switched off in the world settings are hidden, not gone.
+  const animalHit = ray.intersectObjects(
+    animalGroup.children.filter((m) => m.visible),
+    true,
+  )[0];
   if (animalHit && (!hits[0] || animalHit.distance < hits[0].distance)) {
     let o = animalHit.object;
     while (o && !o.userData.animal) o = o.parent;
@@ -4657,7 +4668,10 @@ function animalChatter(dt) {
   if (chatterClock > 0) return;
   chatterClock = 8 + Math.random() * 12;
   const near = animals.filter(
-    (a) => a !== riding && Math.hypot(a.x - player.x, a.z - player.z) < 12,
+    (a) =>
+      a !== riding &&
+      a.mesh.visible &&
+      Math.hypot(a.x - player.x, a.z - player.z) < 12,
   );
   if (near.length) animalVoice(near[Math.floor(Math.random() * near.length)]);
 }
@@ -4759,6 +4773,10 @@ function fallAsleep() {
       setTimeout(() => toast(t("backpackKept")), 300);
     }
   }
+  // Saved as if already awake at home, so closing the game on this screen
+  // never brings Biel back where he fell, with no health left.
+  vitals = createVitals();
+  spawn();
   save();
   render();
 }
@@ -5538,12 +5556,17 @@ canvas.onpointerdown = (e) => {
     moved: false,
     mining: false,
     button: e.button,
+    attacked: false,
   };
+  // Captured first, so letting go over the hotbar still ends the press.
+  canvas.setPointerCapture(e.pointerId);
   if (
     e.button === 0 &&
     e.pointerType !== "touch" &&
     (targetMonster || (targetAnimal && canHunt(targetAnimal)))
   ) {
+    // The click was the attack: letting go must not also break a block.
+    pointerDown.attacked = true;
     attack();
     return;
   }
@@ -5551,7 +5574,6 @@ canvas.onpointerdown = (e) => {
   // Adventure: holding the left mouse button breaks the block under it.
   mouseBreak =
     !creative() && e.pointerType !== "touch" && e.button === 0 && !e.shiftKey;
-  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
   if (pointerDown && e.pointerId !== pointerDown.id) return;
@@ -5595,7 +5617,12 @@ canvas.onpointerup = (e) => {
   // A drawn bow shoots when the button is let go, even after turning to aim.
   if (pointerDown?.button === 2 && pointerDown.moved && drawStart !== null)
     edit(true);
-  else if (pointerDown && !pointerDown.moved && !pointerDown.mining) {
+  else if (
+    pointerDown &&
+    !pointerDown.moved &&
+    !pointerDown.mining &&
+    !pointerDown.attacked
+  ) {
     pick();
     const place = pointerDown.button === 2 || e.shiftKey,
       touch = e.pointerType === "touch";

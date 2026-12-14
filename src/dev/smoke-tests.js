@@ -421,6 +421,13 @@ export function installSmokeTests(g) {
           g.world.backpacks.length === 1 &&
           !g.inventory.count("stone"),
       );
+      const savedAsleep = g.store.load(g.world.id).player;
+      check(
+        "closing the game while asleep keeps Biel at home, well",
+        savedAsleep.health === 20 &&
+          Math.abs(savedAsleep.x - bedPos[0]) < 0.5 &&
+          Math.abs(savedAsleep.z - bedPos[2]) < 0.5,
+      );
       g.action("wake");
       check(
         "waking up at the bed",
@@ -428,6 +435,12 @@ export function installSmokeTests(g) {
           g.vitals.health === 20 &&
           Math.abs(g.player.x - bedPos[0]) < 0.5,
       );
+      // Sent home in the middle of a high fall: no fall damage on arrival.
+      g.player.y += 25;
+      for (let i = 0; i < 3; i++) g.simulationTick();
+      g.action("spawn");
+      for (let i = 0; i < 20; i++) g.simulationTick();
+      check("going home mid-fall does not hurt", g.vitals.health === 20);
       g.player.set(...awayFromHome);
       g.simulationTick();
       check(

@@ -785,12 +785,15 @@ export function collides(blocks, p) {
         if (solid(blocks, x, y, z)) return true;
   return false;
 }
+// Every block Biel changed, one entry a place. An Open world dug and built
+// for many hours stays well under this (about 5 MB at the limit).
+export const MAX_EDITS = 300000;
 export function validateSave(raw, size = SIZE) {
   if (
     !raw ||
     raw.version !== 1 ||
     !Array.isArray(raw.edits) ||
-    raw.edits.length > 50000
+    raw.edits.length > MAX_EDITS
   )
     return null;
   const edits = raw.edits.filter(
