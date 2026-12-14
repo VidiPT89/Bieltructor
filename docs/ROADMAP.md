@@ -2,7 +2,7 @@
 
 This follows the 18-phase v3 brief (`prompt-bieltructor-v3.md`). The brief was written against the first version of the game (57 × 57 world, 8 materials, 23 smoke checks). The repository is already far past that, so each phase starts from what exists. One phase, or one part of a phase, per session.
 
-Last updated: 2026-12-14 (cave mouths and caverns, the Open world of 257 × 257, faster loading).
+Last updated: 2026-12-14 (villages and trading, boats, saplings, auto-jump; cave mouths and caverns, the Open world of 257 × 257, faster loading).
 
 ## Where each phase stands
 
@@ -11,7 +11,7 @@ Last updated: 2026-12-14 (cave mouths and caverns, the Open world of 257 × 257,
 | 0 Foundations | **in progress (0a, 0b, 0c and the first part of 0d done)** | Plain blocks drawn as one mesh a chunk from a texture atlas, one block table with text IDs, rules in fixed ticks of 20 a second with interpolated drawing, chunks of 16 × 16 with only the edited chunk redrawn, input action layer, F3 overlay, saves that keep only the changes from the seed, seeded terrain, data tables for items, recipes, animals, monsters and difficulty | See "Phase 0 in parts" below |
 | 1 Worlds, modes, difficulty | mostly done | New-world screen with preview, Creative and Adventure, four difficulties in `difficultyRules`, six worlds with rename, duplicate, export, import and delete, three sizes for new worlds (Small 57, Medium 97, Open 257) | Flat, islands-only and single-biome worlds; a 512 size (needs chunks loaded around Biel); welcome chest; structures switch; photo mode; magic panel; "one life"; eight worlds instead of six |
 | 2 Day, night, light, weather | mostly done | Day and night, block light 0 to 15 in two channels, beds, rain, snow, storms, campfires put out by rain | Moon phases, shooting stars, ambient occlusion, rainbow, fog, wind, light in the hand, seasons |
-| 3 World generation | partly done | Six biomes, caves with lakes, cave mouths from the surface, big caverns and cave mushrooms (generation 4), ores by depth, water and lava that flow, ruins, cabins and wells with seeded treasure | Height 96, most biomes, tree kinds and saplings, deep stone, falling sand, the larger structures |
+| 3 World generation | partly done | Six biomes, caves with lakes, cave mouths from the surface, big caverns and cave mushrooms (generation 4), villages with villagers who trade (generation 5), saplings, ores by depth, water and lava that flow, ruins, cabins and wells with seeded treasure | Height 96, most biomes, tree kinds, deep stone, falling sand, the larger structures |
 | 4 Blocks, items, crafting, farm | partly done | About 75 blocks, building shapes, five tool families in four materials, dyes, backpack, recipe book, workbench with nine squares, furnace, chests, three crops, fishing | Stairs, slabs and walls; armour; gold tools; anvil; dropped items on the ground; recipe unlocking; most decoration blocks; composter |
 | 5 Animals | partly done | Chicken, cow, sheep, pig, rabbit, dog, cat, horse, babies, taming, riding, "animals only friends", bees, birds and fish as ambience | The other animals, leads, name tags, saddles, entity limits per quality |
 | 6 Monsters | partly done | Sleepy, Jelly, Bony archer, woolly Spider, Puffy, mist Ghost, with the "never on Peaceful" and "never when off" rules tested | Muddy, Paper mummy, Sneak, Grumpy puffer, Clumsy witch, mini-bosses, mischief night, buildable guardians |
@@ -22,7 +22,7 @@ Last updated: 2026-12-14 (cave mouths and caverns, the Open world of 257 × 257,
 | 11 Magic | not started | | Everything |
 | 12 Other worlds and the final boss | not started | | Everything |
 | 13 Interface and accessibility | partly done | HUD, minimap and big map, large text, icons instead of words, Mine / Build switch on touch | Dressing Biel, sound captions, colour-blind modes, left-handed layout, movable touch buttons, auto-jump |
-| 14 Tutorial and challenges | partly done | Guided tutorial, twelve stickers in a book shared by all worlds | Challenge tree with eight branches, per-world statistics |
+| 14 Tutorial and challenges | partly done | Guided tutorial, thirteen stickers in a book shared by all worlds | Challenge tree with eight branches, per-world statistics |
 | 15 Sound and music | mostly done | Sounds and music made live, footsteps by ground, voices, cave music, three volumes | Positional sound, music per place, record player, a "creatures" volume |
 | 16 Platforms | mostly done | Mac, iPad and iPhone layouts, controllers, optional iCloud, Low Power Mode, release scripts | Controller remapping, a "High" quality, real-device and real-iCloud validation |
 | 17 Playing together | not started | | Everything (an extra) |
@@ -82,6 +82,8 @@ Still to do:
 - **The workbench has nine squares** although the brief says "no grid to memorise" (asked for by Gabriel on 2026-11-12). Positions do not matter and the recipe book fills the squares, so there is still nothing to memorise.
 - Six worlds. New worlds come in three sizes, Small (57), Medium (97) and Open (257), as David asked on 2026-12-14; the Large size (129) and the Classic valley are no longer offered, but worlds made with them keep working.
 - **Generation 4 (2026-12-14)**: cave mouths, big caverns, mushrooms in caves, and the sea only over columns lower than the sea line. Older worlds keep their generation, so nothing moves under their buildings.
+- **Generation 5 (2026-12-14)**: villages on flat plains or forest, at least 14 blocks from the start (one on a Small island, about two on Medium, four on Open). Villagers are not saved: they come from the village layout and start outside their doors each time, so they can never be lost or duplicated. Trades are fixed, with no money and no limits.
+- **Boats only go on the sea** (2026-12-14), where it is deeper than half a block, so a boat cannot be stranded on a lake or on land.
 - **Animals wander in** (2026-12-14): when fewer than four wild animals are within 48 blocks, one of a kind that lives in that biome comes from 26 to 38 blocks away, at most every 20 seconds and within the animal limit. Without this an Open world felt empty.
 - **Backups are kept in the same storage as the worlds** (2026-11-12), every half hour of play at most, and are dropped first when storage is full. They moved to IndexedDB with the worlds, and are not copied to `localStorage`.
 - **Ticks are 50 ms and a stall catches up at most 250 ms** (0b). Past that the game slows down instead of freezing to catch up, which is kinder on the old iPad.

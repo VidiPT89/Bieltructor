@@ -347,6 +347,41 @@ function sleepy() {
   return g;
 }
 
+// A villager in a long robe; the colour and the hat say the job.
+const ROBES = {
+  farmer: [0xa8743a, 0xe8c25a],
+  smith: [0x5b5f66, 0x2f3238],
+  shepherd: [0x5f8f4a, 0xf4efe6],
+};
+function villager(job = "farmer") {
+  const g = new THREE.Group();
+  g.userData.legs = [];
+  const [robe, hat] = ROBES[job] ?? ROBES.farmer;
+  box(g, [0.56, 0.9, 0.4], [0, 0.95, 0], robe);
+  box(g, [0.58, 0.08, 0.42], [0, 1.1, 0], 0x6b4a2c);
+  const head = new THREE.Group();
+  head.position.set(0, 1.66, 0);
+  g.add(head);
+  box(head, [0.46, 0.5, 0.44], [0, 0, 0], 0xe0b08a);
+  eyes(head, 0.06, 0.225, 0.11);
+  box(head, [0.1, 0.18, 0.1], [0, -0.06, 0.26], 0xc98f6a);
+  box(head, [0.2, 0.04, 0.02], [0, -0.17, 0.225], 0x7a4a3a);
+  // A straw hat, a smith's cap or a shepherd's hood.
+  if (job === "smith") box(head, [0.5, 0.12, 0.48], [0, 0.29, 0], hat);
+  else if (job === "shepherd")
+    box(head, [0.52, 0.22, 0.5], [0, 0.22, -0.04], hat);
+  else {
+    box(head, [0.8, 0.05, 0.8], [0, 0.27, 0], hat);
+    box(head, [0.44, 0.16, 0.44], [0, 0.36, 0], hat);
+  }
+  g.userData.head = head;
+  // Arms folded in front.
+  box(g, [0.62, 0.18, 0.22], [0, 1.15, 0.26], robe);
+  for (const x of [-0.13, 0.13])
+    leg(g, [0.2, 0.5, 0.22], [x, 0.5, 0], 0x4a3a2c, 0x3a2a1c);
+  return g;
+}
+
 const JELLY_COLORS = [0x6fd3c6, 0xf08cc0, 0x9fd36f];
 function jelly(small = false, colorIndex = 0) {
   const g = new THREE.Group();
@@ -499,6 +534,7 @@ const MAKERS = {
   rabbit,
   cat,
   horse,
+  villager,
   sleepy,
   jelly,
   archer,

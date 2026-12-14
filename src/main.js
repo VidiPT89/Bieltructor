@@ -78,7 +78,9 @@ import {
   SIZES,
   makeTerrain,
   directionTo,
+  villageSites,
 } from "./world.js";
+import { TRADES, trade, canTrade } from "./trading.js";
 import { isWatered, growCrop } from "./farm.js";
 import { LightMap, brightness } from "./lighting.js";
 import { flowWater, flowLava, quench, around } from "./water.js";
@@ -718,6 +720,17 @@ function render() {
         `<div class="furnace-cell ${cls}"><small>${label}</small>${slotButton(f[slot] ? { id: f[slot][0], count: f[slot][1] } : null, 0, `data-move="${slot}" data-index="0"`, false)}</div>`;
       inner = `<span class="eyebrow">🔥</span><h2>${itemName("furnace")}</h2><p class="field-hint">${t("furnaceHint")}</p><div class="furnace">${cell("input", t("toCook"))}${cell("fuel", t("fuelSlot"), f.burn > 0 ? "burning" : "")}<div class="furnace-progress"><i style="width:${Math.round(f.progress * 100)}%"></i></div>${cell("output", t("readySlot"))}</div><h3>${t("backpack")}</h3><div class="inv-grid">${inventory.slots.map((slot, i) => slotButton(slot, i, `data-move="bag" data-index="${i}" title="${itemName(slot?.id)}"`, false, i < 9 ? i + 1 : "")).join("")}</div>${button("back", t("back"), "primary wide")}`;
     }
+    if (mode === "trade" && trader) {
+      const offers = TRADES[trader.job]
+        .map((o) => {
+          const ok = canTrade(inventory, o),
+            side = ([id, n]) =>
+              `<span class="trade-side">${icon(id)}<strong>${n > 1 ? `${n} ` : ""}${itemName(id)}</strong></span>`;
+          return `<div class="recipe trade ${ok ? "ok" : ""}">${side(o.give)}<span class="bench-arrow" aria-hidden="true">➜</span>${side(o.get)}<small class="${ok ? "have" : ""}">${t("youHave", { n: creative() ? "∞" : inventory.count(o.give[0]) })}</small><button data-action="trade" data-arg="${o.id}" class="${ok || creative() ? "primary" : ""}" ${ok || creative() ? "" : "disabled"}>${t("tradeIt")}</button></div>`;
+        })
+        .join("");
+      inner = `<span class="eyebrow">🤝 ${nested("jobs", trader.job)}</span><h2>${t("trades")}</h2><p class="field-hint">${t("tradeHint")}</p><div class="recipes">${offers}</div>${button("back", t("back"), "primary wide")}`;
+    }
     if (mode === "map")
       inner = `<span class="eyebrow">🗺️ ${escapeHtml(world.name)}</span><h2>${t("map")}</h2><canvas class="big-map" width="520" height="520"></canvas><p class="field-hint">${t("mapLegend")}</p>${button("back", t("back"), "primary wide")}`;
     if (mode === "stickers") {
@@ -762,7 +775,7 @@ function render() {
       inner = `<span class="eyebrow">BIELTRUCTOR</span><h2>${t("help")}</h2><p class="help-copy">${t("helpText")}</p><p class="touch-help">${t("mobile")}</p><div class="key-demo"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>${t("space")}</kbd></div>${world && !creative() ? button("starttutorial", "🎓 " + t("startTutorial"), "wide") : ""}${button("back", t("back"), "primary wide")}`;
     if (mode === "settings")
       inner = `<h2>${t("settings")}</h2><label>${t("language")}<select id="language"><option value="pt" ${settings.lang === "pt" ? "selected" : ""}>Português (Portugal)</option><option value="en" ${settings.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("appearance")}<select id="appearance">${["dark", "light", "system"].map((v) => `<option value="${v}" ${settings.theme === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label>${["music", "fx", "ambient"].map((k) => `<label>${t({ music: "music", fx: "sound", ambient: "ambient" }[k])} <b class="volume-value">${Math.round(settings.volume[k] * 100)}%</b><input type="range" min="0" max="100" step="5" data-volume="${k}" value="${Math.round(settings.volume[k] * 100)}"></label>`).join("")}<label>${t("minimap")}<select id="minimap"><option value="on" ${settings.minimap ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.minimap ? "selected" : ""}>${t("off")}</option></select></label><label>${t("autoJump")}<select id="autojump"><option value="on" ${settings.autoJump ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.autoJump ? "selected" : ""}>${t("off")}</option></select></label><label>${t("bigText")}<select id="bigtext"><option value="on" ${settings.bigText ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.bigText ? "selected" : ""}>${t("off")}</option></select></label><label>${t("iconsOnly")}<select id="icons"><option value="on" ${settings.icons ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.icons ? "selected" : ""}>${t("off")}</option></select></label><label>${t("quality")}<select id="quality">${["high", "low"].map((v) => `<option value="${v}" ${settings.quality === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label><div class="file-actions">${world ? button("export", t("export")) : ""}${button("import", t("import"))}</div>${cloudBridge ? `<label>${t("icloud")}<select id="cloud"><option value="on" ${settings.cloud ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.cloud ? "selected" : ""}>${t("off")}</option></select></label><p class="field-hint">${!settings.cloud ? t("icloudOff") : cloud.status === "missing" ? t("icloudMissing") : cloud.status ? t("icloudSynced", { time: cloud.status }) : t("icloudOn")}</p>` : ""}${button("parentsgate", "👪 " + t("parents"), "wide")}<small>${t("storage")}</small>${button("back", t("back"), "primary wide")}`;
-    content = `<div class="modal-backdrop"><section class="panel ${["newworld", "worldsettings", "inventory", "stickers", "chest", "furnace", "bench"].includes(mode) ? "wide-panel" : ""}" role="dialog" aria-modal="true" aria-label="${t({ paused: "pause", newworld: "newWorld", worldsettings: "worldSettings", inventory: "backpack", stickers: "stickerBook", parentsgate: "parents" }[mode] ?? mode)}">${inner}</section></div>`;
+    content = `<div class="modal-backdrop"><section class="panel ${["newworld", "worldsettings", "inventory", "stickers", "chest", "furnace", "bench", "trade"].includes(mode) ? "wide-panel" : ""}" role="dialog" aria-modal="true" aria-label="${t({ paused: "pause", newworld: "newWorld", worldsettings: "worldSettings", inventory: "backpack", stickers: "stickerBook", parentsgate: "parents", trade: "trades" }[mode] ?? mode)}">${inner}</section></div>`;
   }
   // A long list stays where it was when the same screen is drawn again.
   const panel = app.querySelector(".panel"),
@@ -1144,6 +1157,7 @@ const cloud = createCloud({
 });
 window.cloudReply = cloud.reply;
 const MODALS = [
+  "trade",
   "renameworld",
   "backups",
   "settings",
@@ -1167,7 +1181,7 @@ function open(screen) {
   // The backpack returns straight to the game; other screens go via the pause menu.
   history.push(
     mode === "playing" &&
-      !["inventory", "chest", "furnace", "bench"].includes(screen)
+      !["inventory", "chest", "furnace", "bench", "trade"].includes(screen)
       ? "paused"
       : mode,
   );
@@ -1230,6 +1244,22 @@ function action(a, arg, ready = false) {
     namingDog = null;
     mode = "playing";
     scheduleSave();
+  } else if (a === "trade") {
+    const offer = trader && TRADES[trader.job].find((o) => o.id === arg);
+    if (!offer) return;
+    const res = creative()
+      ? inventory.add(...offer.get)
+        ? "full"
+        : "done"
+      : trade(inventory, offer);
+    if (res === "done") {
+      toast(t("traded"));
+      beepAt(520, 780);
+      beepAt(660, 990, 0.12);
+      emit("trade");
+      scheduleSave();
+    } else toast(t(res === "full" ? "tradeFull" : "tradeMissing"));
+    keepScroll = true;
   } else if (a === "map") {
     open("map");
     render();
@@ -2920,6 +2950,7 @@ function loadWorld(w) {
   questShown = "";
   riding = null;
   setupAnimals();
+  setupVillagers();
   for (const m of [...monsters]) removeMonster(m, false);
   for (const a of [...arrows, ...bielArrows]) disposeModel(a.mesh);
   arrows = [];
@@ -3161,6 +3192,109 @@ function surfaceY(x, z, fromY) {
     if (type !== undefined && !passable(type)) return y + 0.51;
   }
   return -10;
+}
+// Villagers live in the villages of generation 5. They are not saved: each
+// time the world opens they are back outside their front doors.
+const villagerGroup = new THREE.Group();
+scene.add(villagerGroup);
+let villagers = [],
+  targetVillager = null,
+  trader = null,
+  villagesGreeted = new Set();
+function setupVillagers() {
+  for (const model of [...villagerGroup.children]) disposeModel(model);
+  villagesGreeted = new Set();
+  villagers = villageSites().flatMap((site, n) =>
+    site.homes.map((h) => {
+      const v = {
+        x: h.x,
+        y: h.y + 0.01,
+        z: h.z,
+        yaw: 0,
+        vy: 0,
+        home: h,
+        village: n,
+        job: h.job,
+        timer: 0,
+        walking: false,
+      };
+      v.mesh = MODELS.villager(h.job);
+      v.mesh.userData.villager = v;
+      v.mesh.position.set(v.x, v.y, v.z);
+      villagerGroup.add(v.mesh);
+      return v;
+    }),
+  );
+}
+// Villagers stroll about near home, and stop to look at Biel up close.
+function updateVillagers(dt) {
+  for (const v of villagers) {
+    const near = Math.hypot(player.x - v.x, player.z - v.z);
+    if (near < 14 && !villagesGreeted.has(v.village)) {
+      villagesGreeted.add(v.village);
+      toast(t("villageFound"));
+    }
+    let speed = 0;
+    if (near < 3.5 || (v === trader && mode === "trade")) {
+      v.yaw = Math.atan2(player.x - v.x, player.z - v.z);
+      v.walking = false;
+    } else {
+      v.timer -= dt;
+      if (v.timer <= 0) {
+        v.walking = roll() < 0.5;
+        v.yaw += (roll() - 0.5) * 2.4;
+        v.timer = 2 + roll() * 3;
+        // Back toward home when wandering too far.
+        if (Math.hypot(v.x - v.home.x, v.z - v.home.z) > 4)
+          v.yaw = Math.atan2(v.home.x - v.x, v.home.z - v.z);
+      }
+      if (v.walking) speed = 1.1;
+    }
+    if (speed) {
+      const moved = step(
+        v,
+        v.yaw,
+        speed,
+        dt,
+        surfaceY,
+        (nx, nz, ny) =>
+          Math.hypot(nx - v.home.x, nz - v.home.z) < 6 &&
+          ny - v.y <= 1.05 &&
+          v.y - ny <= 1.05 &&
+          ny >= WATER_LEVEL - 0.3,
+      );
+      if (!moved) {
+        v.yaw += Math.PI * (0.5 + roll());
+        v.timer = 1;
+        speed = 0;
+      }
+    }
+    settle(v, dt, surfaceY);
+    const m = v.mesh;
+    m.position.set(v.x, v.y - 0.01, v.z);
+    m.rotation.y +=
+      Math.atan2(
+        Math.sin(v.yaw - m.rotation.y),
+        Math.cos(v.yaw - m.rotation.y),
+      ) * Math.min(1, dt * 8);
+    m.userData.moving = speed > 0;
+  }
+}
+// Talking to a villager opens the trades of his job.
+function openTrade(v) {
+  trader = v;
+  try {
+    playVoice(
+      audioContext(),
+      "villager",
+      settings.sound ? settings.volume.fx : 0,
+      1,
+    );
+  } catch {
+    // No sound is fine.
+  }
+  open("trade");
+  render();
 }
 function setupAnimals() {
   animals = validateAnimals(world.creatures);
@@ -3583,6 +3717,15 @@ function poseCreatures() {
         : Math.sin(elapsed * 1.5 + a.x) * 0.12;
     if (m.userData.tail)
       m.userData.tail.rotation.y = a.tamed ? Math.sin(elapsed * 14) * 0.5 : 0;
+  }
+  for (const v of villagers) {
+    swingLegs(
+      v.mesh,
+      v.mesh.userData.moving ? Math.sin(elapsed * 8) * 0.45 : 0,
+    );
+    v.mesh.userData.head.rotation.x = v.mesh.userData.moving
+      ? 0
+      : Math.sin(elapsed * 1.2 + v.x) * 0.08;
   }
   for (const { mesh, x } of monsters) {
     swingLegs(mesh, mesh.userData.moving ? Math.sin(elapsed * 8) * 0.5 : 0);
@@ -4266,7 +4409,7 @@ function pick() {
   );
   const hits = ray.intersectObjects(meshes, false);
   target = null;
-  targetAnimal = targetWater = targetLava = null;
+  targetAnimal = targetVillager = targetWater = targetLava = null;
   outline.visible = false;
   // A monster or a friendly animal in front of the blocks wins.
   targetMonster = null;
@@ -4289,6 +4432,15 @@ function pick() {
       o.position.distanceTo(player) < 5
     ) {
       targetAnimal = o.userData.animal;
+      return;
+    }
+  }
+  const villagerHit = ray.intersectObjects(villagerGroup.children, true)[0];
+  if (villagerHit && (!hits[0] || villagerHit.distance < hits[0].distance)) {
+    let o = villagerHit.object;
+    while (o && !o.userData.villager) o = o.parent;
+    if (o && o.position.distanceTo(player) < 5) {
+      targetVillager = o.userData.villager;
       return;
     }
   }
@@ -5070,6 +5222,10 @@ function edit(place) {
     interactWith(targetAnimal);
     return;
   }
+  if (place && targetVillager) {
+    openTrade(targetVillager);
+    return;
+  }
   // Doors, chests, beds and the like are used, and seeds go into farmland,
   // even with food in the hand. Otherwise food is eaten instead of building.
   const aimed = target ? blocks.get(key(...target.p)) : undefined,
@@ -5424,6 +5580,7 @@ canvas.onpointerup = (e) => {
     // Creative breaks on click; Adventure breaks while the button is held.
     if (touch && targetMonster) attack();
     else if (touch && targetAnimal) interactWith(targetAnimal);
+    else if (touch && targetVillager) openTrade(targetVillager);
     // A tap builds in Build mode. In Mine mode it breaks at once in
     // Creative, and in Adventure it says to keep the finger down.
     else if (touch && settings.touchMode === "build") edit(true);
@@ -5752,6 +5909,7 @@ function simulationTick() {
   }
   tickWeather(dt);
   updateAnimals(dt);
+  updateVillagers(dt);
   breedAnimals(dt);
   updateFurnaces(dt);
   updateMonsters(dt);
@@ -6068,6 +6226,21 @@ window.importNativeWorld = (json) => {
 };
 // The in-game checks live in dev/smoke-tests.js; they see the game through these.
 installSmokeTests({
+  get villagers() {
+    return villagers;
+  },
+  get trader() {
+    return trader;
+  },
+  get openTrade() {
+    return openTrade;
+  },
+  get targetVillager() {
+    return targetVillager;
+  },
+  set targetVillager(v) {
+    targetVillager = v;
+  },
   get boating() {
     return boating;
   },

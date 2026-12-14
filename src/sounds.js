@@ -53,6 +53,11 @@ export const VOICES = {
     ["triangle", 760, 420, 0.25, 0.18],
   ],
   horse: [["sawtooth", 700, 420, 0.6, 0]],
+  // A friendly "hmm-hm".
+  villager: [
+    ["triangle", 210, 180, 0.18, 0],
+    ["triangle", 240, 260, 0.16, 0.2],
+  ],
   // Monsters sound silly, not scary.
   sleepy: [["sine", 300, 180, 0.6, 0]],
   jelly: [

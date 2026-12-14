@@ -774,8 +774,8 @@ export function installSmokeTests(g) {
       check("the dog sticker from earlier", !!g.progress.done.dog);
       g.action("stickers");
       check(
-        "the sticker book shows twelve stickers",
-        g.app.querySelectorAll(".sticker").length === 12 &&
+        "the sticker book shows thirteen stickers",
+        g.app.querySelectorAll(".sticker").length === 13 &&
           g.app.querySelectorAll(".sticker.done").length >= 2,
       );
       g.action("back");
@@ -1572,7 +1572,7 @@ export function installSmokeTests(g) {
       const typesHere = new Set(g.blocks.values());
       check(
         "new islands have copper, lakes, bee nests and deep lava",
-        g.world.gen === 4 &&
+        g.world.gen === 5 &&
           typesHere.has(COPPER_ORE) &&
           typesHere.has(WATER) &&
           typesHere.has(BEE_NEST) &&
@@ -1706,6 +1706,50 @@ export function installSmokeTests(g) {
         check("a boat does not go on land", !g.boating);
         g.inventory.slots[0] = slot0;
         g.world.mode = playMode;
+        g.spawn();
+      }
+      // Villages: houses round a well, and villagers who trade.
+      {
+        check("the island has villagers", g.villagers.length === 6);
+        for (let i = 0; i < 120; i++) g.frame(g.last + 16);
+        check(
+          "villagers stay on the ground near home",
+          g.villagers.every(
+            (v) =>
+              Math.hypot(v.x - v.home.x, v.z - v.home.z) < 6.5 &&
+              Math.abs(v.y - v.home.y) < 1.6,
+          ),
+        );
+        const farmer = g.villagers.find((v) => v.job === "farmer");
+        g.player.set(farmer.x + 2, farmer.y, farmer.z);
+        g.targetAnimal = g.targetMonster = null;
+        g.targetVillager = farmer;
+        g.edit(true);
+        check(
+          "talking to a villager opens his trades",
+          g.mode === "trade" &&
+            g.app.querySelectorAll('[data-action="trade"]').length === 4,
+        );
+        const playMode = g.world.mode;
+        g.world.mode = "adventure";
+        const wheat = g.inventory.count("wheat"),
+          bread = g.inventory.count("bread");
+        g.inventory.add("wheat", 6);
+        g.action("trade", "farmer_bread");
+        check(
+          "a trade swaps the goods",
+          g.inventory.count("wheat") === wheat &&
+            g.inventory.count("bread") === bread + 3,
+        );
+        g.action("trade", "farmer_bread");
+        check(
+          "a trade without enough goods does nothing",
+          g.inventory.count("bread") === bread + 3,
+        );
+        g.inventory.remove("bread", 3);
+        g.world.mode = playMode;
+        g.action("back");
+        check("the trades close back into the game", g.mode === "playing");
         g.spawn();
       }
       // An open world: 257 blocks wide, built after a note on screen.

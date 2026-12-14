@@ -13,6 +13,7 @@ export const CHALLENGES = [
   { id: "crystal", sticker: "💎", event: "got:crystal" },
   { id: "house", sticker: "🏡", event: "house" },
   { id: "biomes", sticker: "🧭", distinct: "biome", goal: 3 },
+  { id: "trade", sticker: "🤝", event: "trade" },
 ];
 
 export function createProgress(raw) {

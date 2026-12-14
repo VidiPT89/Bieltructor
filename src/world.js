@@ -191,7 +191,8 @@ const everywhere = () => true;
 let terrainHeight = legacyHeight,
   terrainGenerate = legacyGenerate,
   terrainBiome = () => "valley",
-  terrainSea = everywhere;
+  terrainSea = everywhere,
+  terrainVillages = () => [];
 export const height = (x, z) => terrainHeight(x, z);
 export const generate = () => terrainGenerate();
 export const biomeAt = (x, z) => terrainBiome(x, z);
@@ -199,6 +200,8 @@ export const biomeAt = (x, z) => terrainBiome(x, z);
 // counted everywhere; from generation 4 only where the island is lower
 // than the sea, so caves under the land stay dry below the sea line.
 export const isSea = (x, z) => terrainSea(x, z);
+// The villages of this world (generation 5): their wells and homes.
+export const villageSites = () => terrainVillages();
 
 // Worlds without a seed keep the original valley, so old worlds never change.
 // `gen` 2 adds copper, underground lakes, wells and bee nests; older
@@ -211,6 +214,7 @@ export function useTerrain({ seed = null, size = null, gen = 1 } = {}) {
     terrainGenerate = legacyGenerate;
     terrainBiome = () => "valley";
     terrainSea = everywhere;
+    terrainVillages = () => [];
     return;
   }
   const t = makeTerrain(seed, SIZES[size] ?? SIZES.medium, gen);
@@ -220,6 +224,7 @@ export function useTerrain({ seed = null, size = null, gen = 1 } = {}) {
   terrainGenerate = t.generate;
   terrainBiome = t.biome;
   terrainSea = t.sea;
+  terrainVillages = t.villages;
 }
 
 // Classic gradient noise with a seeded shuffle.
@@ -297,7 +302,9 @@ export function makeTerrain(seed, size, gen = 1) {
     // Generation 3: lava deep down, red sand and more kinds of flowers.
     third = gen >= 3,
     // Generation 4: cave mouths, big caverns and mushrooms in the dark.
-    fourth = gen >= 4;
+    fourth = gen >= 4,
+    // Generation 5: villages with houses, a well, a farm and villagers.
+    fifth = gen >= 5;
   const n = makeNoise(seed),
     SEA = 12;
   const fbm = (x, z) =>
@@ -472,22 +479,11 @@ export function makeTerrain(seed, size, gen = 1) {
             h = height(x, z);
           if (biome(x, z) !== "plains" || spot(seed, x, z, 14) > 0.6) continue;
           if (h <= SEA + 1) continue;
-          for (let dx = -1; dx <= 1; dx++)
-            for (let dz = -1; dz <= 1; dz++) {
-              for (let y = h + 1; y <= h + 6; y++)
-                blocks.delete(key(x + dx, y, z + dz));
-              const middle = dx === 0 && dz === 0;
-              for (let y = h - 3; y <= h + 1; y++)
-                if (!middle || y === h - 3) put(x + dx, y, z + dz, STONE_BRICK);
-                else if (y <= h) put(x + dx, y, z + dz, WATER);
-              if (dx && dz)
-                for (let y = h + 2; y <= h + 3; y++)
-                  put(x + dx, y, z + dz, FENCE);
-              put(x + dx, h + 4, z + dz, PLANKS);
-            }
+          well(blocks, x, z, h);
         }
     }
     // Ruins and cabins, each with a treasure chest.
+    const sites = villages();
     for (let cx = -size + 6; cx < size - 6; cx += 24)
       for (let cz = -size + 6; cz < size - 6; cz += 24) {
         const x = cx + Math.floor(spot(seed, cx, cz, 5) * 14),
@@ -495,6 +491,7 @@ export function makeTerrain(seed, size, gen = 1) {
           b = biome(x, z),
           h = height(x, z);
         if (h <= SEA + 1 || spot(seed, x, z, 8) > 0.55) continue;
+        if (sites.some((v) => Math.hypot(x - v.x, z - v.z) < 15)) continue;
         const cabin = b === "forest" || b === "plains";
         for (let dx = -2; dx <= 2; dx++)
           for (let dz = -2; dz <= 2; dz++) {
@@ -521,7 +518,123 @@ export function makeTerrain(seed, size, gen = 1) {
         }
         put(x + (cabin ? 1 : 0), h + 1, z + (cabin ? 1 : 0), CHEST);
       }
+    for (const v of sites) village(blocks, v);
     return blocks;
+  }
+  // Where the villages go (generation 5): flat, dry land away from the
+  // start, far enough from each other. Found once, the same every time.
+  let found = null;
+  function villages() {
+    if (!fifth) return [];
+    if (found) return found;
+    const want = Math.max(1, Math.round(size / 32)),
+      reach = size - 12,
+      spots = [];
+    for (let x = -reach; x <= reach; x += 4)
+      for (let z = -reach; z <= reach; z += 4) {
+        if (Math.hypot(x, z) < 14) continue;
+        const b = biome(x, z);
+        if (b !== "plains" && b !== "forest") continue;
+        let low = Infinity,
+          high = -Infinity;
+        for (let dx = -VILLAGE; dx <= VILLAGE; dx += 2)
+          for (let dz = -VILLAGE; dz <= VILLAGE; dz += 2) {
+            const h = height(x + dx, z + dz);
+            low = Math.min(low, h);
+            high = Math.max(high, h);
+          }
+        if (low <= SEA + 1 || high - low > 3) continue;
+        spots.push({ x, z, rough: high - low + spot(seed, x, z, 17) });
+      }
+    spots.sort((a, b) => a.rough - b.rough);
+    found = [];
+    for (const s of spots) {
+      if (found.length >= want) break;
+      if (found.some((v) => Math.hypot(s.x - v.x, s.z - v.z) < 34)) continue;
+      const y = height(s.x, s.z);
+      found.push({
+        x: s.x,
+        z: s.z,
+        y,
+        // Each villager waits outside the door of his house.
+        homes: VILLAGE_HOUSES.map(([dx, dz, door], i) => ({
+          x: s.x + dx,
+          z: s.z + dz + door * 3,
+          y: y + 1,
+          job: VILLAGE_JOBS[i],
+        })),
+      });
+    }
+    return found;
+  }
+  // A village: level ground, a cobblestone square with a well, three
+  // houses (one with a bench and a furnace), lamp posts and a wheat farm.
+  function village(blocks, v) {
+    const put = (x, y, z, t) => blocks.set(key(x, y, z), t),
+      H = v.y,
+      R = VILLAGE + 1;
+    for (let dx = -R; dx <= R; dx++)
+      for (let dz = -R; dz <= R; dz++) {
+        const x = v.x + dx,
+          z = v.z + dz;
+        for (let y = H + 1; y <= H + 16; y++) blocks.delete(key(x, y, z));
+        for (let y = Math.min(height(x, z), H - 3); y < H; y++)
+          put(x, y, z, y >= H - 2 ? 1 : 2);
+        put(x, H, z, Math.abs(dx) <= 1 || Math.abs(dz) <= 1 ? COBBLESTONE : 0);
+      }
+    well(blocks, v.x, v.z, H);
+    VILLAGE_HOUSES.forEach(([dx, dz, door], i) => {
+      const x = v.x + dx,
+        z = v.z + dz;
+      for (let ax = -2; ax <= 2; ax++)
+        for (let az = -2; az <= 2; az++) {
+          put(x + ax, H, z + az, PLANKS);
+          if (Math.abs(ax) === 2 || Math.abs(az) === 2)
+            for (let y = H + 1; y <= H + 3; y++)
+              put(
+                x + ax,
+                y,
+                z + az,
+                Math.abs(ax) === 2 && Math.abs(az) === 2 ? 4 : PLANKS,
+              );
+          put(x + ax, H + 4, z + az, 4);
+        }
+      put(x, H + 1, z + door * 2, DOOR);
+      put(x, H + 2, z + door * 2, DOOR);
+      for (const side of [-1, 1]) put(x + side * 2, H + 2, z, GLASS);
+      put(x - 1, H + 1, z - door, BED);
+      put(x - 1, H + 1, z + door, TORCH);
+      if (i === 0) put(x + 1, H + 1, z - door, CHEST);
+      if (i === 1) {
+        put(x + 1, H + 1, z - door, BENCH);
+        put(x + 1, H + 1, z, FURNACE);
+      }
+    });
+    // Lamp posts on the corners of the square.
+    for (const [dx, dz] of [
+      [-2, 2],
+      [2, -2],
+    ]) {
+      put(v.x + dx, H + 1, v.z + dz, FENCE);
+      put(v.x + dx, H + 2, v.z + dz, LANTERN);
+    }
+    // The farm: farmland around a pool, with wheat growing.
+    const fx = v.x + 5,
+      fz = v.z + 5;
+    for (let ax = -2; ax <= 2; ax++)
+      for (let az = -2; az <= 2; az++) {
+        if (!ax && !az) {
+          put(fx, H, fz, WATER);
+          continue;
+        }
+        put(fx + ax, H, fz + az, FARMLAND);
+        put(
+          fx + ax,
+          H + 1,
+          fz + az,
+          cropBlock("wheat", Math.floor(spot(seed, fx + ax, fz + az, 18) * 4)),
+        );
+      }
   }
   const water = SEA + 0.2;
   return {
@@ -531,7 +644,36 @@ export function makeTerrain(seed, size, gen = 1) {
     biome,
     generate,
     sea: fourth ? (x, z) => height(x, z) < water : everywhere,
+    villages,
   };
+}
+
+// A village spans this many blocks each way from its well.
+const VILLAGE = 8;
+// The houses around the square: where they stand and which way the door
+// faces (+1 south, -1 north, toward the square).
+const VILLAGE_HOUSES = [
+  [-5, -5, 1],
+  [5, -5, 1],
+  [-5, 5, -1],
+];
+const VILLAGE_JOBS = ["farmer", "smith", "shepherd"];
+
+// A well: a stone ring with water, posts and a roof.
+function well(blocks, x, z, h) {
+  const put = (x, y, z, t) => blocks.set(key(x, y, z), t);
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let y = h + 1; y <= h + 6; y++)
+        blocks.delete(key(x + dx, y, z + dz));
+      const middle = dx === 0 && dz === 0;
+      for (let y = h - 3; y <= h + 1; y++)
+        if (!middle || y === h - 3) put(x + dx, y, z + dz, STONE_BRICK);
+        else if (y <= h) put(x + dx, y, z + dz, WATER);
+      if (dx && dz)
+        for (let y = h + 2; y <= h + 3; y++) put(x + dx, y, z + dz, FENCE);
+      put(x + dx, h + 4, z + dz, PLANKS);
+    }
 }
 
 // How rare the big caverns are: higher means fewer and smaller.

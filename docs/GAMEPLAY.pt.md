@@ -102,6 +102,24 @@ No **Médio** e no **Difícil** as ferramentas gastam-se com o uso. Aparece uma 
 
 Com uma **cana de pesca**, usa-a virado para a água e espera um bocadinho para apanhar um **peixe**.
 
+**Rebentos:** às vezes, ao partir folhas, sai um rebento. Planta-o na relva ou na terra e, passado um bocado, cresce uma árvore.
+
+## Barcos
+
+Com 5 tábuas na bancada fazes um **barco**. Usa-o virado para o mar (ou dentro de água) e o Biel senta-se nele. Rema com as setas, mais depressa a correr, para ir de uma ponta da ilha à outra pela costa. O barco pára quando chega a terra. Para sair, salta ou carrega em Descer: o barco volta para a mochila.
+
+## Aldeias e trocas
+
+Nos mundos novos há **aldeias**: três casas à volta de um poço, candeeiros, uma quinta de trigo e três **aldeões**. Quando chegas perto, aparece uma mensagem. Usa um aldeão para ver as **trocas** dele:
+
+| Aldeão | Algumas trocas |
+| --- | --- |
+| Agricultor (chapéu de palha) | 6 trigos por 3 pães, 3 ovos por um bolo |
+| Ferreiro (boné escuro) | 8 carvões por uma barra de ferro, 3 barras de ferro por um escudo |
+| Pastor (capuz branco) | 4 lãs por uma cama, 2 maçãs por 3 rebentos |
+
+Não há dinheiro: dás uma coisa e recebes outra. A primeira troca dá um autocolante novo na caderneta.
+
 ## Animais
 
 | Animal | O que dá ou faz | Comida preferida |
@@ -119,7 +137,9 @@ Também há **abelhas** à volta dos ninhos nos carvalhos (de dia, sem chuva): c
 
 Com **Animais só amigos** ligado (como vem no Pacífico), os animais nunca se magoam. Desligado (como vem no Fácil, no Normal e no Difícil), dois toques de Atacar num porco, numa vaca, numa galinha, numa ovelha ou num coelho fazem-nos desaparecer em faíscas e deixar comida, que fica muito melhor assada no forno. No Criativo também se apanham, mas não deixam nada. Os amigos, as crias, os cães, os gatos e os cavalos nunca são apanhados. Dá a **comida preferida a dois animais iguais** e nasce uma **cria**, que cresce passado algum tempo.
 
-**Amigos:** o cão, o gato e o cavalo ficam teus amigos e escolhes o nome deles. O cão e o gato seguem-te; usa-os outra vez para se sentarem. Para **montar o cavalo**, usa-o; para descer carrega em C, em Descer ou em B no comando. A cavalo andas o dobro e saltas mais alto.
+**Amigos:** o cão, o gato e o cavalo ficam teus amigos e escolhes o nome deles. O cão e o gato seguem-te; usa-os outra vez para se sentarem. Para **montar o cavalo**, usa-o; para descer carrega em C, em Descer ou em B no comando.
+
+**Salto automático:** ao andar contra um degrau de um bloco, o Biel sobe sozinho. Podes desligar isto nas Definições. A cavalo andas o dobro e saltas mais alto.
 
 ## Monstros
 
@@ -140,7 +160,7 @@ No canto há um **minimapa**: a seta laranja és tu e a 🏠 é a tua casa. Se a
 
 ## Tutorial e caderneta
 
-Nos mundos novos de Aventura há um **tutorial guiado** com 9 passos pequenos (dá para saltar e voltar a começar em "Como jogar"). A **caderneta** tem 12 autocolantes para ganhar, iguais em todos os mundos: o próximo aparece sempre no canto do ecrã. Na primeira vez que fazes algo importante (a primeira tocha, a primeira bancada, o primeiro carvão ou ferro, a primeira picareta, o primeiro cristal ou a primeira lava) aparece uma mensagem a festejar.
+Nos mundos novos de Aventura há um **tutorial guiado** com 9 passos pequenos (dá para saltar e voltar a começar em "Como jogar"). A **caderneta** tem 13 autocolantes para ganhar, iguais em todos os mundos: o próximo aparece sempre no canto do ecrã. Na primeira vez que fazes algo importante (a primeira tocha, a primeira bancada, o primeiro carvão ou ferro, a primeira picareta, o primeiro cristal ou a primeira lava) aparece uma mensagem a festejar.
 
 ## Minerar e construir com o dedo (iPad e iPhone)
 

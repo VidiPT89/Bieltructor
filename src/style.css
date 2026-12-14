@@ -1203,6 +1203,34 @@ kbd {
   padding: 10px 14px;
   font-size: 12px;
 }
+/* A trade: what Biel gives, an arrow, what he gets, how many he has. */
+.recipe.trade {
+  grid-template-columns: 1fr auto 1fr auto auto;
+}
+.trade-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trade-side .swatch {
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: var(--block) var(--img, none) center / 100% 100%;
+  image-rendering: pixelated;
+}
+.trade-side .item-icon {
+  font-size: 24px;
+}
+.recipe.trade small {
+  margin-top: 0;
+}
+@media (max-width: 560px) {
+  .recipe.trade {
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
 .recipe button:disabled {
   opacity: 0.45;
   cursor: default;

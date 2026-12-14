@@ -10,8 +10,8 @@ import {
 } from "../src/challenges.js";
 import { advance, TUTORIAL } from "../src/tutorial.js";
 
-test("there are twelve stickers and they unlock from what Biel does", () => {
-  assert.equal(CHALLENGES.length, 12);
+test("there are thirteen stickers and they unlock from what Biel does", () => {
+  assert.equal(CHALLENGES.length, 13);
   const p = createProgress();
   for (let i = 0; i < 11; i++) assert.deepEqual(record(p, "place", 1, 5), []);
   assert.deepEqual(record(p, "place", 1, 5), ["shelter"]);

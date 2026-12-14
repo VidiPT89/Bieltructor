@@ -48,6 +48,8 @@ There are still six worlds. The largest terrain is the Open world, 257 × 257 (a
 
 From generation 4 (new worlds since 2026-12-14) the sea only reaches columns that are lower than the sea line (`isSea()` in `world.js`). The sea plane is cut out over the land with a one-texel-a-block mask, and `inWater()` uses the same rule, so caves and cave mouths can go below the sea line without the sea showing through them. Older worlds keep the sea line everywhere.
 
+Generation 5 adds villages. `makeTerrain()` finds their sites once (`villages()`, flat dry plains or forest away from the start) and builds them last, after the ruins, which keep clear of them. `villageSites()` gives the sites and homes to `main.js`, which makes the villagers from them each time a world opens; villagers are not saved. Their trades live in `src/trading.js`, where a trade either swaps the goods whole or changes nothing.
+
 ## Native wrappers and builds
 
 - `shared/LocalAssets.swift` serves bundled Web files through `bieltructor://`, normalizing both root and requested paths before checking containment.
