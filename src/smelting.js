@@ -13,6 +13,7 @@ export const SMELT = {
   pork: "cooked_pork",
   beef: "steak",
   raw_chicken: "cooked_chicken",
+  raw_rabbit: "cooked_rabbit",
 };
 // Seconds of fire for each fuel.
 export const FUEL = { coal: 40, wood: 15, planks: 10, stick: 4 };

@@ -1729,6 +1729,29 @@ export function installSmokeTests(g) {
           "without it, two hits turn a pig into food",
           !g.animals.includes(pig) && g.inventory.count("pork") === 2,
         );
+        // Rabbits can be caught too, and in Creative nothing is collected.
+        const rabbit = g.animals.find(
+          (a) => a.type === "rabbit" && !a.baby && !a.tamed,
+        );
+        if (rabbit) {
+          const playMode = g.world.mode;
+          g.world.mode = "creative";
+          Object.assign(rabbit, {
+            x: g.player.x,
+            z: g.player.z - 1.5,
+            hits: 0,
+          });
+          for (let i = 0; i < 2; i++) {
+            g.targetAnimal = rabbit;
+            g.attackCooldown = 0;
+            g.attack();
+          }
+          check(
+            "in Creative a rabbit can be caught, and nothing is collected",
+            !g.animals.includes(rabbit) && !g.inventory.count("raw_rabbit"),
+          );
+          g.world.mode = playMode;
+        }
         g.world.options = huntOptions;
         g.inventory.remove("pork", 2);
       }

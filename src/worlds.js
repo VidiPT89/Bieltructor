@@ -77,9 +77,9 @@ function defaultOptions(difficulty = "easy") {
     dayLength: "normal",
     hunger: !gentle,
     keepInventory: gentle,
-    // "Animals only friends": farm animals can never be hurt (Peaceful and
-    // Easy start with it on).
-    friendsOnly: gentle,
+    // "Animals only friends": farm animals can never be hurt (only Peaceful
+    // starts with it on).
+    friendsOnly: difficulty === "peaceful",
     weather: true,
   };
 }

@@ -119,7 +119,8 @@ test("with 'Animals only friends' off, farm animals can be caught in two hits", 
   assert(!huntable(pig, friends), "never with the switch on");
   assert(huntable(pig, open));
   assert(!huntable({ type: "dog" }, open), "dogs are never food");
-  assert(!huntable({ type: "rabbit" }, open), "rabbits only run away");
+  assert(huntable({ type: "rabbit" }, open), "rabbits can be caught too");
+  assert.deepEqual(hitAnimal({ type: "rabbit", hits: 1 }), [["raw_rabbit", 1]]);
   assert(!huntable({ type: "cow", baby: true }, open), "babies are safe");
   assert(!huntable({ type: "horse", tamed: true }, open));
   assert.equal(hitAnimal(pig), null, "first hit: it runs off");

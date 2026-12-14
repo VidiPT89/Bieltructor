@@ -622,7 +622,7 @@ function render() {
       )
       .join(
         "",
-      )}</div><div class="hint">${t(creative() ? "hint" : "hintAdventure")}</div></div><div class="touch-controls"><div class="dpad"><button data-key="forward" aria-label="${t("forward")}">↑</button><button data-key="left" aria-label="${t("left")}">←</button><button data-key="backward" aria-label="${t("backward")}">↓</button><button data-key="right" aria-label="${t("right")}">→</button></div><div class="touch-actions"><button data-key="run" ${say("run")}>${word("run")}</button><button data-key="break" ${say("break")}>${word("break")}</button>${button("place", word("place"), "", "", say("place"))}${creative() ? "" : button("attack", word("attack"), "attack-btn hidden", "", say("attack"))}<button data-key="jump" ${say("jump")}>${word("jump")}</button>${flying || riding ? `<button data-key="down" ${say("descend")}>${word("descend")}</button>` : ""}</div></div>`;
+      )}</div><div class="hint">${t(creative() ? "hint" : "hintAdventure")}</div></div><div class="touch-controls"><div class="dpad"><button data-key="forward" aria-label="${t("forward")}">↑</button><button data-key="left" aria-label="${t("left")}">←</button><button data-key="backward" aria-label="${t("backward")}">↓</button><button data-key="right" aria-label="${t("right")}">→</button></div><div class="touch-actions"><button data-key="run" ${say("run")}>${word("run")}</button><button data-key="break" ${say("break")}>${word("break")}</button>${button("place", word("place"), "", "", say("place"))}${button("attack", word("attack"), "attack-btn hidden", "", say("attack"))}<button data-key="jump" ${say("jump")}>${word("jump")}</button>${flying || riding ? `<button data-key="down" ${say("descend")}>${word("descend")}</button>` : ""}</div></div>`;
   if (mode === "conflict" && cloud.conflicts[0]) {
     const c = cloud.conflicts[0],
       when = (d) =>
@@ -3786,10 +3786,9 @@ function attack() {
   )
     wearHeld();
 }
-// With "Animals only friends" off, farm animals can be caught for food:
-// the animal under the pointer, or the nearest one in reach.
-const canHunt = (a) =>
-  !creative() && a !== riding && huntable(a, world.options);
+// With "Animals only friends" off, farm animals and rabbits can be caught
+// (in Creative too): the animal under the pointer, or the nearest in reach.
+const canHunt = (a) => a !== riding && huntable(a, world.options);
 function preyNearby() {
   if (targetAnimal && canHunt(targetAnimal)) return targetAnimal;
   return animals
@@ -3806,6 +3805,7 @@ function catchAnimal(a) {
   const who = nested("animalNames", a.type);
   animalVoice(a);
   const previousHits = a.hits;
+  // In Creative nothing is collected, as with monsters.
   const give = hitAnimal(a);
   if (!give) {
     // The first hit makes it hop away from Biel.
@@ -3816,7 +3816,7 @@ function catchAnimal(a) {
     toast(t("ouch", { animal: who }));
     return;
   }
-  if (!giveRewards(give)) {
+  if (!creative() && !giveRewards(give)) {
     a.hits = previousHits;
     return;
   }

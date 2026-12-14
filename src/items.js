@@ -147,9 +147,11 @@ export const ITEMS = {
   pork: { icon: "🥓", food: 3 },
   beef: { icon: "🥩", food: 3 },
   raw_chicken: { icon: "🍗", food: 2 },
+  raw_rabbit: { icon: "🍖", food: 2 },
   cooked_pork: { icon: "🍖", food: 8 },
   steak: { icon: "🥩", food: 8 },
   cooked_chicken: { icon: "🍗", food: 6 },
+  cooked_rabbit: { icon: "🍖", food: 6 },
   cobblestone: { block: COBBLESTONE },
 };
 // Axes, shovels and hoes in the same four materials as pickaxes and swords.

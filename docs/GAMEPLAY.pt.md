@@ -117,7 +117,7 @@ Com uma **cana de pesca**, usa-a virado para a água e espera um bocadinho para 
 
 Também há **abelhas** à volta dos ninhos nos carvalhos (de dia, sem chuva): com um **frasco** (feito de vidro) apanhas **mel**, e depois as abelhas precisam de um bocadinho para fazer mais. No mar nadam **peixes** que fogem quando o Biel se aproxima. Cada animal começa no bioma de que gosta: galinhas, vacas e cavalos na planície, porcos e cães na floresta, ovelhas e coelhos também na neve.
 
-Com **Animais só amigos** ligado (como vem no Pacífico e no Fácil), os animais nunca se magoam. Desligado, dois toques de Atacar num porco, numa vaca, numa galinha ou numa ovelha fazem-nos desaparecer em faíscas e deixar comida, que fica muito melhor assada no forno. Os amigos, as crias e os coelhos nunca são apanhados. Dá a **comida preferida a dois animais iguais** e nasce uma **cria**, que cresce passado algum tempo.
+Com **Animais só amigos** ligado (como vem no Pacífico), os animais nunca se magoam. Desligado (como vem no Fácil, no Normal e no Difícil), dois toques de Atacar num porco, numa vaca, numa galinha, numa ovelha ou num coelho fazem-nos desaparecer em faíscas e deixar comida, que fica muito melhor assada no forno. No Criativo também se apanham, mas não deixam nada. Os amigos, as crias, os cães, os gatos e os cavalos nunca são apanhados. Dá a **comida preferida a dois animais iguais** e nasce uma **cria**, que cresce passado algum tempo.
 
 **Amigos:** o cão, o gato e o cavalo ficam teus amigos e escolhes o nome deles. O cão e o gato seguem-te; usa-os outra vez para se sentarem. Para **montar o cavalo**, usa-o; para descer carrega em C, em Descer ou em B no comando. A cavalo andas o dobro e saltas mais alto.
 

@@ -270,6 +270,7 @@ const HUNT = {
   cow: [["beef", 2]],
   chicken: [["raw_chicken", 1]],
   sheep: [["wool", 1]],
+  rabbit: [["raw_rabbit", 1]],
 };
 export const huntable = (animal, options) =>
   !options.friendsOnly &&
