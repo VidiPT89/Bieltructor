@@ -10,6 +10,8 @@ import {
   DOOR,
   DOOR_OPEN,
   SIZE,
+  isSea,
+  MUSHROOM,
   BENCH,
   bedBlock,
   MAX_Y,
@@ -1470,11 +1472,36 @@ export function installSmokeTests(g) {
       const typesHere = new Set(g.blocks.values());
       check(
         "new islands have copper, lakes, bee nests and deep lava",
-        g.world.gen === 3 &&
+        g.world.gen === 4 &&
           typesHere.has(COPPER_ORE) &&
           typesHere.has(WATER) &&
           typesHere.has(BEE_NEST) &&
           typesHere.has(LAVA),
+      );
+      // Caves: mouths in the ground lead down, and the sea stays out of them.
+      let mouths = 0,
+        dryLand = null;
+      for (let x = -46; x <= 46; x++)
+        for (let z = -46; z <= 46; z++) {
+          const natural = height(x, z);
+          if (natural <= WATER_LEVEL + 2) continue;
+          if (g.topAt(x, z) <= natural - 3) mouths++;
+          if (!dryLand && !isSea(x, z)) dryLand = [x, z];
+        }
+      check("cave mouths open in the ground", mouths > 15);
+      check(
+        "the sea stays out of caves under the land",
+        dryLand &&
+          !inWater(new Map(), dryLand[0], WATER_LEVEL - 3, dryLand[1]) &&
+          g.water.material.alphaMap !== null,
+      );
+      check(
+        "mushrooms grow in the caves",
+        [...g.blocks].some(([k, type]) => {
+          if (type !== MUSHROOM) return false;
+          const [x, y, z] = k.split(",").map(Number);
+          return g.blocks.get(key(x, y - 1, z)) === 2;
+        }),
       );
       const firstChest = [...g.blocks].find(([, type]) => type === CHEST),
         islandCat = g.animals.find((a) => a.type === "cat");
@@ -1516,7 +1543,31 @@ export function installSmokeTests(g) {
         "an edit only redraws its own chunk",
         g.isRendered(ex, ey, ez) && otherChunk[1].meshes[0] === untouched,
       );
+      // An open world: 257 blocks wide, built after a note on screen.
       g.save();
+      const mediumId = g.world.id;
+      const open = newWorld({
+        id: "smoke-open",
+        name: "Open",
+        mode: "creative",
+        size: "open",
+        seed: 4242,
+      });
+      const openStart = performance.now();
+      g.loadWorld(open);
+      const openMs = performance.now() - openStart;
+      check(
+        "an open world is 257 blocks wide",
+        SIZE === 128 && g.chunks.size > 250 && g.world.size === "open",
+      );
+      check("an open world loads in a few seconds", openMs < 8000);
+      g.player.set(120, height(120, 0) + 1, 0);
+      check(
+        "Biel can walk to the far side of an open world",
+        g.player.x === 120,
+      );
+      g.loadWorld(g.store.load(mediumId));
+      check("back on the medium island", SIZE === 48);
       g.action("pause");
       g.action("worlds");
       const classic = g.store

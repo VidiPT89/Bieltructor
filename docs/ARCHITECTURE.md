@@ -44,7 +44,9 @@ The native `CloudBridge.swift` stores one file per world in iCloud Drive with co
 
 Each world keeps its last three earlier copies (`store.backup()`, `backups()`, `restore()` in `worlds.js`). Before a save writes over the stored world, that stored copy becomes a backup if the newest one is at least half an hour old and different. Restoring validates the backup like an import, first keeps the present world as a backup, and stamps the restored world as the newest so iCloud sends it. Backups are local, are deleted with their world, and are the first thing given up when storage is full: a world save that does not fit drops the oldest backup of any world and tries again.
 
-There are still six worlds and a maximum terrain size of 129 × 129: the room is there now, the larger sizes belong to phase 1. Moving storage or enlarging worlds requires the migration work described in phase 0d, not just a larger size constant.
+There are still six worlds. The largest terrain is the Open world, 257 × 257 (added on 2026-12-14). The whole island is still kept in memory and drawn at load: a full redraw copies the world into a dense array first, so lighting and face checks read numbers instead of building a text key per neighbour (the Open world loads in about 0.9 s on an Apple Silicon Mac, the medium one in 0.2 s). `LightMap` keeps whether each cell stops light, refreshed when its box is relit. Anything larger would need chunks loaded around Biel instead of the whole island.
+
+From generation 4 (new worlds since 2026-12-14) the sea only reaches columns that are lower than the sea line (`isSea()` in `world.js`). The sea plane is cut out over the land with a one-texel-a-block mask, and `inWater()` uses the same rule, so caves and cave mouths can go below the sea line without the sea showing through them. Older worlds keep the sea line everywhere.
 
 ## Native wrappers and builds
 

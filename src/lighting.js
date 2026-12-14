@@ -25,6 +25,9 @@ export class LightMap {
     this.opaque = opaque;
     this.sky = new Uint8Array(this.width * this.width * this.height);
     this.block = new Uint8Array(this.sky.length);
+    // Whether each cell stops light, as of its last relight: reading the
+    // world for every neighbour of every cell is what made lighting slow.
+    this.solid = new Uint8Array(this.sky.length);
   }
 
   inside(x, y, z) {
@@ -47,13 +50,16 @@ export class LightMap {
     return Math.max(this.block[i], Math.round(this.sky[i] * daylight));
   }
 
+  // Whether light stops at a cell. Cells are read from the world when
+  // their box is relit, so relight after an edit before asking.
   blocked(x, y, z) {
-    return this.opaque(this.typeAt(x, y, z));
+    return this.solid[this.index(x, y, z)] === 1;
   }
 
   // Recomputes the light inside a box (inclusive). Cells just outside the
   // box keep their light and shine in, so the box can be small after an edit.
-  relight(x0, x1, z0, z1) {
+  // `read(x, y, z)` can stand in for typeAt, for a faster copy of the world.
+  relight(x0, x1, z0, z1, read = this.typeAt) {
     x0 = Math.max(-this.size, x0);
     z0 = Math.max(-this.size, z0);
     x1 = Math.min(this.size, x1);
@@ -66,8 +72,10 @@ export class LightMap {
         let open = true;
         for (let y = this.maxY; y >= 0; y--) {
           const i = this.index(x, y, z),
-            type = this.typeAt(x, y, z);
-          if (open && this.opaque(type)) open = false;
+            type = read(x, y, z);
+          const solid = this.opaque(type);
+          this.solid[i] = solid ? 1 : 0;
+          if (open && solid) open = false;
           this.sky[i] = open ? MAX_LIGHT : 0;
           this.block[i] = 0;
           const source = LIGHT_SOURCES[type];
@@ -96,8 +104,8 @@ export class LightMap {
     this.spread(this.block, blockQueue, inBox);
   }
 
-  relightAll() {
-    this.relight(-this.size, this.size, -this.size, this.size);
+  relightAll(read = this.typeAt) {
+    this.relight(-this.size, this.size, -this.size, this.size, read);
   }
 
   hasDarkerSide(x, y, z) {

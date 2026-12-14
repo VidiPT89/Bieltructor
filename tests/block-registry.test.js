@@ -1,7 +1,9 @@
 // The block table (src/blocks.js) against what saved worlds rely on.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS, blockNumber, blockId, blockOf } from "../src/blocks.js";
+import { BLOCKS, blockNumber } from "../src/blocks.js";
+
+const blockId = (number) => BLOCKS[number]?.id;
 import { passable, seeThrough, TYPES } from "../src/world.js";
 import { LIGHT_SOURCES } from "../src/lighting.js";
 import { ITEMS } from "../src/items.js";
@@ -195,7 +197,6 @@ test("every saved block number still means the same block", () => {
   SAVED_NUMBERS.forEach((id, number) => {
     assert.equal(blockNumber(id), number);
     assert.equal(blockId(number), id);
-    assert.equal(blockOf(number), BLOCKS[number]);
   });
   assert.equal(blockId(TYPES), undefined);
   assert.throws(() => blockNumber("no_such_block"), /unknown block/);
@@ -263,7 +264,7 @@ test("every entry of the block table is well formed", () => {
 test("an item with the name of a block places that block", () => {
   for (const [id, item] of Object.entries(ITEMS)) {
     if (item.block === undefined) continue;
-    assert(blockOf(item.block), `${id} places an unknown block`);
+    assert(BLOCKS[item.block], `${id} places an unknown block`);
     if (BLOCKS.some((block) => block.id === id))
       assert.equal(item.block, blockNumber(id), `${id} places another block`);
   }

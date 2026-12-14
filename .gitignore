@@ -10,3 +10,5 @@ xcuserdata/
 *.xcuserstate
 
 docs/GITHUB.md
+# The folder icon Finder keeps (the name ends in a carriage return).
+Icon?

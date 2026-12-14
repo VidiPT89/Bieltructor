@@ -18,7 +18,7 @@ Ao criar um mundo escolhes:
 | Duração do dia | 10, 20 ou 30 minutos |
 | Fome | Se o Biel precisa de comer |
 | Clima | Chuva, nuvens e trovoada (a trovoada só no Médio e no Difícil) |
-| Tamanho do mundo | Vale clássico, Pequeno, Médio ou Grande |
+| Tamanho do mundo | Pequeno (57 × 57), Médio (97 × 97) ou Aberto (257 × 257, um mundo enorme para explorar) |
 | Semente | Um número que faz sempre a mesma ilha (em branco: surpresa) |
 | Tutorial guiado | Mostra passo a passo como jogar (só na Aventura) |
 | Manter a mochila ao adormecer | Se a mochila fica com o Biel quando ele adormece |
@@ -53,7 +53,7 @@ Usa uma cama para ela passar a ser a **tua casa**. Há camas em sete cores: a pr
 
 ## Explorar a ilha
 
-Os mundos novos são ilhas com **biomas**: planície com flores de quatro cores, floresta, praia, deserto com catos e areia vermelha, montanha com neve e pinheiros, e pântano com cogumelos. O bioma onde estás aparece em cima, ao lado do relógio. Debaixo do chão há **grutas**, algumas com **lagos**. Procura também **ruínas** e **cabanas** (cada uma tem um baú com tesouro) e **poços** na planície. Os lagos, os poços, o cobre e os ninhos de abelhas só aparecem nos mundos novos, e a lava, a areia vermelha e as flores novas só nos mundos criados a partir da versão mais recente; os mundos antigos ficam iguais.
+Os mundos novos são ilhas com **biomas**: planície com flores de quatro cores, floresta, praia, deserto com catos e areia vermelha, montanha com neve e pinheiros, e pântano com cogumelos. O bioma onde estás aparece em cima, ao lado do relógio. Debaixo do chão há **grutas**, algumas com **lagos**. Nos mundos novos há **entradas de grutas** no chão: buracos em rampa que descem até ao fundo, onde há **cavernas grandes** e **cogumelos** no escuro. Leva tochas! Quando te afastas muito dos animais, aparecem outros vindos de longe, dos que vivem naquele bioma. Procura também **ruínas** e **cabanas** (cada uma tem um baú com tesouro) e **poços** na planície. Os lagos, os poços, o cobre e os ninhos de abelhas só aparecem nos mundos novos, e a lava, a areia vermelha e as flores novas só nos mundos criados a partir da versão mais recente; os mundos antigos ficam iguais.
 
 Bem no fundo das grutas há **lava**, que brilha e ilumina tudo à volta. No Normal e no Difícil **queima**: salta para sair. No Pacífico e no Fácil é só **magma morno**, que empurra o Biel para fora. A lava nunca pega fogo a nada. Com água por cima ou ao lado vira **pedra**, e um **balde** também a apanha (cuidado onde a despejas!).
 

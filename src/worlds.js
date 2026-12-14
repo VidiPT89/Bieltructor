@@ -129,8 +129,10 @@ export function newWorld({
     size: Object.hasOwn(SIZES, size) ? size : null,
     seed: Number.isInteger(seed) ? seed : null,
     // Terrain generation: 2 adds copper, lakes, wells and bee nests;
-    // 3 adds lava deep in the caves, red sand and more flowers.
-    gen: 3,
+    // 3 adds lava deep in the caves, red sand and more flowers;
+    // 4 adds cave mouths, big caverns and mushrooms underground, and keeps
+    // the sea to the columns lower than the sea line.
+    gen: 4,
     edits: [],
     player: null,
     inventory: [],
@@ -194,7 +196,7 @@ export function validateWorld(raw, { id, now = Date.now(), name } = {}) {
     now,
   });
   // Worlds saved before generation 2 keep their original terrain.
-  world.gen = [2, 3].includes(raw.gen) ? raw.gen : 1;
+  world.gen = [2, 3, 4].includes(raw.gen) ? raw.gen : 1;
   world.createdAt = finite(raw.createdAt, now);
   world.updatedAt = finite(raw.updatedAt, now);
   world.edits = edits;

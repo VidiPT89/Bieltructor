@@ -306,7 +306,3 @@ export function blockNumber(id) {
   if (number === undefined) throw new Error(`unknown block "${id}"`);
   return number;
 }
-// The entry of a saved number (undefined for air or an unknown number).
-export const blockOf = (number) => BLOCKS[number];
-// The text name of a saved number.
-export const blockId = (number) => BLOCKS[number]?.id;

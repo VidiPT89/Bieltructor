@@ -13,6 +13,7 @@ import {
   biomeAt,
   findSpawn,
   inWater,
+  isSea,
   SNOW,
   ICE,
   CACTUS,
@@ -122,6 +123,7 @@ import {
   makeBaby,
   huntable,
   hitAnimal,
+  wanderingAnimal,
 } from "./creatures.js";
 import {
   MODELS,
@@ -548,11 +550,13 @@ function worldFields(o, withMode) {
         ]) +
         `<p class="field-hint">${draft.mode === "creative" ? t("creativeHint") : t("adventureHint")}</p>` +
         field("size", t("worldSize"), draft.size, [
-          ["classic", t("classic")],
           ["small", t("small")],
           ["medium", t("medium")],
-          ["large", t("large")],
+          ["open", t("open")],
         ]) +
+        (draft.size === "open"
+          ? `<p class="field-hint">${t("openHint")}</p>`
+          : "") +
         `<label>${t("seed")}<input id="world-seed" inputmode="numeric" maxlength="9" value="${escapeHtml(draft.seed)}"></label><p class="field-hint">${t("seedHint")}</p>` +
         (draft.size === "classic"
           ? ""
@@ -1154,7 +1158,28 @@ function open(screen) {
   );
   mode = screen;
 }
-function action(a, arg) {
+// An open world takes a moment to build: the game says so first, and builds
+// it once that note is on screen. Presses meanwhile are ignored.
+let building = false;
+const isOpenWorld = (a, arg) =>
+  (a === "create" && draft?.size === "open") ||
+  (a === "openworld" && store.load(arg)?.size === "open");
+function action(a, arg, ready = false) {
+  if (building && !ready) return;
+  if (!ready && isOpenWorld(a, arg)) {
+    building = true;
+    toast(t("buildingWorld"));
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        try {
+          action(a, arg, true);
+        } finally {
+          building = false;
+        }
+      }, 30),
+    );
+    return;
+  }
   if (a !== "deleteworld") confirmDelete = null;
   if (a !== "restorebackup") confirmRestore = null;
   if (a === "play") {
@@ -2183,7 +2208,7 @@ function drawMap(canvas, cx, cz, radius, whole = false) {
       if (Math.abs(x) > SIZE || Math.abs(z) > SIZE) continue;
       const { y, type } = topInfo(x, z);
       if (type === undefined) continue;
-      if (y + 0.5 < WATER_LEVEL) ctx.fillStyle = "#3f9fb4";
+      if (y + 0.5 < WATER_LEVEL && isSea(x, z)) ctx.fillStyle = "#3f9fb4";
       else {
         const shade = Math.max(-0.25, Math.min(0.25, (y - player.y) * 0.03));
         const c = new THREE.Color(colors[type] ?? 0x888888);
@@ -2254,7 +2279,17 @@ function updateMinimap(dt) {
 const CHUNK = 16;
 const chunks = new Map();
 const chunkKey = (cx, cz) => `${cx},${cz}`;
-const exposed = (x, y, z, wet = isWater(blocks.get(key(x, y, z)))) =>
+// While the whole world is drawn (loading), a dense copy of it answers the
+// many neighbour checks; building a text key for each was most of the wait.
+let grid = null;
+const typeAt = (x, y, z) => {
+  if (!grid) return blocks.get(key(x, y, z));
+  if (Math.abs(x) > SIZE || Math.abs(z) > SIZE || y < 0 || y > MAX_Y)
+    return undefined;
+  const type = grid[((x + SIZE) * (SIZE * 2 + 1) + z + SIZE) * (MAX_Y + 1) + y];
+  return type < 0 ? undefined : type;
+};
+const exposed = (x, y, z, wet = isWater(typeAt(x, y, z))) =>
   [
     [1, 0, 0],
     [-1, 0, 0],
@@ -2263,7 +2298,7 @@ const exposed = (x, y, z, wet = isWater(blocks.get(key(x, y, z)))) =>
     [0, 0, 1],
     [0, 0, -1],
   ].some(([a, b, c]) => {
-    const next = blocks.get(key(x + a, y + b, z + c));
+    const next = typeAt(x + a, y + b, z + c);
     return next === undefined || (seeThrough(next) && !(wet && isWater(next)));
   });
 function clearChunk(id) {
@@ -2302,7 +2337,7 @@ function buildChunk(cx, cz, cells) {
     meshList = [];
   const built = buildChunkGeometry(
     plain,
-    (x, y, z) => fillsBlock(blocks.get(key(x, y, z))),
+    (x, y, z) => fillsBlock(typeAt(x, y, z)),
     (type) => plainTile.get(type),
     ATLAS_ROWS,
   );
@@ -2378,19 +2413,33 @@ function refreshChunkLists() {
     cropKeys.push(...chunk.crops);
   }
 }
-// Redraws the whole world (used when a world is loaded).
-function rebuild() {
+// Redraws the whole world (used when a world is loaded, which also
+// lights it all again).
+function rebuild(relight = false) {
   for (const id of [...chunks.keys()]) clearChunk(id);
-  const byChunk = new Map();
+  const byChunk = new Map(),
+    width = SIZE * 2 + 1;
+  grid = new Int16Array(width * width * (MAX_Y + 1)).fill(-1);
   for (const [k, type] of blocks) {
-    const [x, y, z] = k.split(",").map(Number);
+    const a = k.indexOf(","),
+      b = k.indexOf(",", a + 1),
+      x = +k.slice(0, a),
+      y = +k.slice(a + 1, b),
+      z = +k.slice(b + 1);
+    if (Math.abs(x) <= SIZE && Math.abs(z) <= SIZE && y >= 0 && y <= MAX_Y)
+      grid[((x + SIZE) * width + z + SIZE) * (MAX_Y + 1) + y] = type;
     const id = chunkKey(Math.floor(x / CHUNK), Math.floor(z / CHUNK));
     if (!byChunk.has(id)) byChunk.set(id, []);
     byChunk.get(id).push([x, y, z, type]);
   }
-  for (const [id, cells] of byChunk) {
-    const [cx, cz] = id.split(",").map(Number);
-    buildChunk(cx, cz, cells);
+  try {
+    if (relight && light) light.relightAll(typeAt);
+    for (const [id, cells] of byChunk) {
+      const [cx, cz] = id.split(",").map(Number);
+      buildChunk(cx, cz, cells);
+    }
+  } finally {
+    grid = null;
   }
   refreshChunkLists();
 }
@@ -2551,6 +2600,34 @@ const water = new THREE.Mesh(
 water.rotation.x = -Math.PI / 2;
 water.position.y = WATER_LEVEL;
 scene.add(water);
+// The sea reaches 45 blocks past the edge of the island. From generation 4
+// it is cut out over the land (one texel a block), so it never shows
+// through a cave that goes below the sea line.
+function shapeSea(masked) {
+  const half = SIZE + 45,
+    cells = half * 2 + 1;
+  water.geometry.dispose();
+  water.geometry = new THREE.PlaneGeometry(cells, cells);
+  water.material.alphaMap?.dispose();
+  water.material.alphaMap = null;
+  water.material.alphaTest = 0;
+  if (masked) {
+    const data = new Uint8Array(cells * cells * 4).fill(255);
+    // Row 0 of the texture is the south edge (+z) once the plane lies flat.
+    for (let x = -SIZE; x <= SIZE; x++)
+      for (let z = -SIZE; z <= SIZE; z++)
+        if (!isSea(x, z)) {
+          const i = ((half - z) * cells + (x + half)) * 4;
+          data[i] = data[i + 1] = data[i + 2] = 0;
+        }
+    const mask = new THREE.DataTexture(data, cells, cells);
+    mask.magFilter = mask.minFilter = THREE.NearestFilter;
+    mask.needsUpdate = true;
+    water.material.alphaMap = mask;
+    water.material.alphaTest = 0.3;
+  }
+  water.material.needsUpdate = true;
+}
 const clouds = new THREE.Group();
 scene.add(clouds);
 const cloudMat = new THREE.MeshStandardMaterial({
@@ -2747,6 +2824,7 @@ function loadWorld(w) {
   growClock = 5;
   waterClock = lavaClock = biomeClock = containerClock = 0;
   breedClock = 1;
+  wanderClock = 20;
   thunderClock = 8;
   autosaveClock = 60;
   attackCooldown = 0;
@@ -2767,7 +2845,7 @@ function loadWorld(w) {
   });
   store.setCurrent(w.id);
   useTerrain({ seed: w.seed, size: w.size, gen: w.gen });
-  water.scale.setScalar((SIZE * 2 + 90) / 125);
+  shapeSea(w.gen >= 4);
   blocks.clear();
   for (const [k, v] of generate()) blocks.set(k, v);
   edits.clear();
@@ -2784,11 +2862,10 @@ function loadWorld(w) {
     opaque: (type) =>
       type !== undefined && !seeThrough(type) && !passable(type),
   });
-  light.relightAll();
   waterDirty = new Set();
   lavaDirty = new Set();
   honeyReady.clear();
-  rebuild();
+  rebuild(true);
   // The menu needs dry ground for Biel and nothing tall between him and the camera.
   const clear = (x, z) =>
     [1, 2, 3, 4].every((dy) => !blocks.has(key(x, height(x, z) + dy, z)));
@@ -3270,7 +3347,8 @@ function updateFish(dt) {
         if (
           Math.abs(x) <= SIZE &&
           Math.abs(z) <= SIZE &&
-          floor + 0.5 < WATER_LEVEL - 1.2
+          floor + 0.5 < WATER_LEVEL - 1.2 &&
+          isSea(x, z)
         )
           f.userData.home = [x, (floor + 0.5 + WATER_LEVEL) / 2, z];
       }
@@ -3296,23 +3374,46 @@ function updateFish(dt) {
 }
 // Every world starts with 19 animals, so even "light" leaves room for babies.
 const animalLimit = () => (settings.quality === "high" ? 40 : 28);
-let breedClock = 1;
+let breedClock = 1,
+  wanderClock = 20;
 function breedAnimals(dt) {
   breedClock -= dt;
   if (breedClock > 0) return;
   breedClock = 1;
   const limit = animalLimit();
-  // Over the limit, a wild animal far away (never a friend) wanders off.
-  if (animals.length > limit) {
+  // The wild animal farthest from Biel (never a friend) wanders off.
+  const sendAway = (beyond) => {
     const far = animals
       .filter((a) => !a.tamed && a !== riding)
       .map((a) => [a, Math.hypot(a.x - player.x, a.z - player.z)])
-      .filter(([, d]) => d > 40)
+      .filter(([, d]) => d > beyond)
       .sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (far) {
-      disposeModel(far.mesh);
-      if (targetAnimal === far) targetAnimal = null;
-      animals = animals.filter((x) => x !== far);
+    if (!far) return;
+    disposeModel(far.mesh);
+    if (targetAnimal === far) targetAnimal = null;
+    animals = animals.filter((x) => x !== far);
+  };
+  if (animals.length > limit) sendAway(40);
+  wanderClock -= 1;
+  if (wanderClock <= 0 && world.options.animals) {
+    wanderClock = 20;
+    const comer = wanderingAnimal({
+      rand: roll,
+      player,
+      animals,
+      free: (x, z) =>
+        topAt(x, z) === height(x, z) &&
+        !blocks.has(key(x, height(x, z) + 2, z)),
+    });
+    // In a big world, animals left far behind make room for new ones.
+    if (comer && animals.length >= limit - 2) sendAway(64);
+    if (comer && animals.length < limit - 2) {
+      comer.mesh = MODELS[comer.type]();
+      comer.mesh.position.set(comer.x, comer.y - 0.01, comer.z);
+      comer.mesh.rotation.y = comer.yaw;
+      comer.mesh.userData.animal = comer;
+      animalGroup.add(comer.mesh);
+      animals.push(comer);
     }
   }
   for (const [a, b] of findCouples(animals, world.age)) {
@@ -4594,7 +4695,8 @@ function useBucket(full, lava = false) {
           hit.distance <
             aim.ray.origin.distanceTo(new THREE.Vector3(...target.p))) &&
         topAt(Math.round(hit.point.x), Math.round(hit.point.z)) + 0.5 <
-          WATER_LEVEL;
+          WATER_LEVEL &&
+        isSea(Math.round(hit.point.x), Math.round(hit.point.z));
     }
     if (!ok) return flashLabel(t("noWater"));
     if (!creative())
@@ -5763,6 +5865,9 @@ window.importNativeWorld = (json) => {
 };
 // The in-game checks live in dev/smoke-tests.js; they see the game through these.
 installSmokeTests({
+  get water() {
+    return water;
+  },
   get storage() {
     return storage;
   },

@@ -305,10 +305,11 @@ export const strings = {
     fuelSlot: "Lume",
     readySlot: "Pronto",
     notForFurnace: "Isto não vai ao forno.",
-    classic: "Vale clássico (57 × 57)",
     small: "Pequeno (57 × 57)",
     medium: "Médio (97 × 97)",
-    large: "Grande (129 × 129)",
+    open: "Aberto, muito grande (257 × 257)",
+    openHint:
+      "Um mundo enorme para explorar, com muitas mais grutas. Demora um pouco mais a abrir.",
     seed: "Semente",
     seedHint:
       "Deixa em branco para um mundo surpresa. A mesma semente faz sempre o mesmo mundo.",
@@ -415,6 +416,7 @@ export const strings = {
     right: "Direita",
     backward: "Recuar",
     loading: "A preparar a aventura",
+    buildingWorld: "A construir o mundo aberto…",
     view: "Perspetiva",
     reset: "Regressar ao início",
     mobile:
@@ -814,10 +816,11 @@ export const strings = {
     fuelSlot: "Fire",
     readySlot: "Ready",
     notForFurnace: "That doesn’t go in the furnace.",
-    classic: "Classic valley (57 × 57)",
     small: "Small (57 × 57)",
     medium: "Medium (97 × 97)",
-    large: "Large (129 × 129)",
+    open: "Open, very large (257 × 257)",
+    openHint:
+      "A huge world to explore, with many more caves. It takes a little longer to open.",
     seed: "Seed",
     seedHint:
       "Leave it empty for a surprise world. The same seed always makes the same world.",
@@ -926,6 +929,7 @@ export const strings = {
     right: "Right",
     backward: "Backwards",
     loading: "Getting your adventure ready",
+    buildingWorld: "Building the open world…",
     view: "Perspective",
     reset: "Return to spawn",
     mobile:

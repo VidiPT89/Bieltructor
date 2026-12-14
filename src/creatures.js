@@ -103,6 +103,42 @@ export function initialAnimals(seed = 7) {
   return list;
 }
 
+// When Biel has gone far from every wild animal (a big world, or the
+// animals all eaten), one comes from out of sight: a kind that lives in
+// that biome, on open land 26 to 38 blocks away. `free(x, z)` says the
+// ground there is untouched and open to the sky. Returns null if none.
+export function wanderingAnimal({ rand, player, animals, free }) {
+  const near = animals.filter(
+    (a) => !a.tamed && Math.hypot(a.x - player.x, a.z - player.z) < 48,
+  ).length;
+  if (near >= 4) return null;
+  for (let tries = 0; tries < 8; tries++) {
+    const angle = rand() * Math.PI * 2,
+      dist = 26 + rand() * 12,
+      x = Math.round(player.x + Math.sin(angle) * dist),
+      z = Math.round(player.z + Math.cos(angle) * dist);
+    if (Math.abs(x) > SIZE - 3 || Math.abs(z) > SIZE - 3) continue;
+    if (height(x, z) <= WATER_LEVEL || !free(x, z)) continue;
+    const biome = biomeAt(x, z),
+      kinds = Object.keys(HOMES).filter(
+        (type) => biome === "valley" || HOMES[type].includes(biome),
+      );
+    if (!kinds.length) continue;
+    return {
+      type: kinds[Math.floor(rand() * kinds.length)],
+      x,
+      y: height(x, z) + 0.51,
+      z,
+      yaw: rand() * Math.PI * 2,
+      readyAt: 0,
+      tamed: false,
+      sitting: false,
+      name: "",
+    };
+  }
+  return null;
+}
+
 // Keeps only animals that make sense, for saved and imported worlds.
 export function validateAnimals(raw) {
   if (!Array.isArray(raw)) return [];

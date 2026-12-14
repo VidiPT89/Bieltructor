@@ -5,8 +5,9 @@ import { BLOCKS, blockNumber } from "./blocks.js";
 export let SIZE = 28;
 export let WATER_LEVEL = 2.2;
 export const MAX_Y = 63;
-const MAX_SIZE = 64;
-export const SIZES = { small: 28, medium: 48, large: 64 };
+const MAX_SIZE = 128;
+// "large" is no longer offered for new worlds; older large worlds keep it.
+export const SIZES = { small: 28, medium: 48, large: 64, open: 128 };
 // Block types by name. Their numbers, colours, shapes and light are in
 // blocks.js; 0 to 7 are the natural materials and amber.
 export const GLASS = blockNumber("glass"),
@@ -182,12 +183,18 @@ function legacyGenerate() {
     }
   return blocks;
 }
+const everywhere = () => true;
 let terrainHeight = legacyHeight,
   terrainGenerate = legacyGenerate,
-  terrainBiome = () => "valley";
+  terrainBiome = () => "valley",
+  terrainSea = everywhere;
 export const height = (x, z) => terrainHeight(x, z);
 export const generate = () => terrainGenerate();
 export const biomeAt = (x, z) => terrainBiome(x, z);
+// Whether the sea reaches this column. Before generation 4 the sea line
+// counted everywhere; from generation 4 only where the island is lower
+// than the sea, so caves under the land stay dry below the sea line.
+export const isSea = (x, z) => terrainSea(x, z);
 
 // Worlds without a seed keep the original valley, so old worlds never change.
 // `gen` 2 adds copper, underground lakes, wells and bee nests; older
@@ -199,6 +206,7 @@ export function useTerrain({ seed = null, size = null, gen = 1 } = {}) {
     terrainHeight = legacyHeight;
     terrainGenerate = legacyGenerate;
     terrainBiome = () => "valley";
+    terrainSea = everywhere;
     return;
   }
   const t = makeTerrain(seed, SIZES[size] ?? SIZES.medium, gen);
@@ -207,6 +215,7 @@ export function useTerrain({ seed = null, size = null, gen = 1 } = {}) {
   terrainHeight = t.height;
   terrainGenerate = t.generate;
   terrainBiome = t.biome;
+  terrainSea = t.sea;
 }
 
 // Classic gradient noise with a seeded shuffle.
@@ -282,7 +291,9 @@ const spot = (seed, x, z, salt = 0) => {
 export function makeTerrain(seed, size, gen = 1) {
   const extras = gen >= 2,
     // Generation 3: lava deep down, red sand and more kinds of flowers.
-    third = gen >= 3;
+    third = gen >= 3,
+    // Generation 4: cave mouths, big caverns and mushrooms in the dark.
+    fourth = gen >= 4;
   const n = makeNoise(seed),
     SEA = 12;
   const fbm = (x, z) =>
@@ -336,11 +347,26 @@ export function makeTerrain(seed, size, gen = 1) {
           b = biome(x, z);
         const sandy = b === "beach" || b === "desert";
         for (let y = 0; y <= h; y++) {
-          // Winding tunnels below ground, kept clear of the sea line.
-          if (y >= 2 && y <= h - 4 && (y <= SEA - 2 || y >= SEA + 1)) {
+          // Winding tunnels below ground. Before generation 4 they kept
+          // clear of the sea line, where the sea used to show through.
+          if (
+            y >= 2 &&
+            y <= h - 4 &&
+            (fourth || y <= SEA - 2 || y >= SEA + 1)
+          ) {
             const a = n.noise3(x * 0.06, y * 0.09, z * 0.06),
               c = n.noise3(x * 0.06 + 50, y * 0.09, z * 0.06 + 50);
             if (a * a + c * c < 0.012) continue;
+            // Big caverns, low down where the tunnels meet.
+            if (
+              fourth &&
+              y >= 3 &&
+              y <= h - 7 &&
+              y <= 14 &&
+              n.noise3(x * 0.045 + 200, y * 0.11, z * 0.045 - 200) >
+                CAVERN - (y < 6 ? 0.04 : 0)
+            )
+              continue;
           }
           let t = 2;
           const sand =
@@ -388,6 +414,7 @@ export function makeTerrain(seed, size, gen = 1) {
           );
         else if (b === "swamp" && r < 0.12) put(x, h + 1, z, MUSHROOM);
       }
+    if (fourth) caveMouths(blocks, seed, size, height, biome, SEA);
     if (extras) {
       // Underground lakes: a layer of water on the floor of some caves.
       for (let x = -size; x <= size; x++)
@@ -419,6 +446,19 @@ export function makeTerrain(seed, size, gen = 1) {
                 put(x, y, z, LAVA);
                 break;
               }
+          }
+      // Mushrooms grow on the stone floor of the caves (generation 4).
+      if (fourth)
+        for (let x = -size; x <= size; x++)
+          for (let z = -size; z <= size; z++) {
+            const h = height(x, z);
+            for (let y = 3; y <= h - 3; y++)
+              if (
+                !blocks.has(key(x, y, z)) &&
+                blocks.get(key(x, y - 1, z)) === 2 &&
+                spot(seed, x * 7 + y, z, 16) < 0.035
+              )
+                put(x, y, z, MUSHROOM);
           }
       // Wells in the plains: a stone ring with water, posts and a roof.
       for (let cx = -size + 18; cx < size - 6; cx += 24)
@@ -479,7 +519,60 @@ export function makeTerrain(seed, size, gen = 1) {
       }
     return blocks;
   }
-  return { size, water: SEA + 0.2, height, biome, generate };
+  const water = SEA + 0.2;
+  return {
+    size,
+    water,
+    height,
+    biome,
+    generate,
+    sea: fourth ? (x, z) => height(x, z) < water : everywhere,
+  };
+}
+
+// How rare the big caverns are: higher means fewer and smaller.
+const CAVERN = 0.34;
+
+// Cave mouths: sloping tunnels from the surface down into the caves, so
+// they can be found without digging. Plants on top go with the ground;
+// a block with a tree trunk on it stays, so no tree is left floating.
+function caveMouths(blocks, seed, size, height, biome, sea) {
+  const LOG = 4;
+  for (let cx = -size + 10; cx < size - 10; cx += 22)
+    for (let cz = -size + 10; cz < size - 10; cz += 22) {
+      if (spot(seed, cx, cz, 20) > 0.6) continue;
+      const x0 = cx + Math.floor(spot(seed, cx, cz, 21) * 12),
+        z0 = cz + Math.floor(spot(seed, cz, cx, 22) * 12),
+        h0 = height(x0, z0);
+      if (h0 < sea + 4 || biome(x0, z0) === "beach") continue;
+      if (Math.hypot(x0, z0) < 8) continue;
+      let px = x0,
+        py = h0 + 0.5,
+        pz = z0,
+        yaw = spot(seed, x0, z0, 23) * Math.PI * 2;
+      const length = 24 + Math.floor(spot(seed, x0, z0, 24) * 16);
+      for (let i = 0; i < length && py > 4; i++) {
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dz = -2; dz <= 2; dz++)
+            for (let dy = -2; dy <= 2; dy++) {
+              const x = Math.round(px) + dx,
+                y = Math.round(py) + dy,
+                z = Math.round(pz) + dz;
+              if ((dx * dx + dz * dz) / 2.6 + (dy * dy) / 1.7 > 1) continue;
+              if (y < 2 || Math.abs(x) > size - 2 || Math.abs(z) > size - 2)
+                continue;
+              const top = height(x, z);
+              if (y > top) continue;
+              if (blocks.get(key(x, y + 1, z)) === LOG) continue;
+              blocks.delete(key(x, y, z));
+              if (y === top) blocks.delete(key(x, y + 1, z));
+            }
+        px += Math.sin(yaw);
+        pz += Math.cos(yaw);
+        py -= 0.6;
+        yaw += (spot(seed, x0 + i, z0, 25) - 0.5) * 0.7;
+      }
+    }
 }
 
 // A dry place to start, as close to the middle of the world as possible.
@@ -501,7 +594,7 @@ export function inWater(blocks, x, y, z) {
   const bx = Math.round(x),
     bz = Math.round(z);
   if (isWater(blocks.get(key(bx, Math.floor(y + 0.5), bz)))) return true;
-  if (y >= WATER_LEVEL) return false;
+  if (y >= WATER_LEVEL || !isSea(bx, bz)) return false;
   for (let yy = Math.floor(y + 0.5); yy <= Math.floor(WATER_LEVEL); yy++) {
     const t = blocks.get(key(bx, yy, bz));
     if (t !== undefined && !passable(t)) return false;
