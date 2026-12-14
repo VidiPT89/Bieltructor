@@ -26,6 +26,13 @@ final class GameViewController: UIViewController, WKNavigationDelegate,
   private let cloud = CloudBridge()
   private let assets = LocalAssets()
   private let smoke = ProcessInfo.processInfo.arguments.contains("--smoke-test")
+  // Store pictures: --showcase N opens one scene of the test page (see
+  // dev/smoke-tests.js), in a store that is thrown away.
+  private let showcase: String? = {
+    let args = ProcessInfo.processInfo.arguments
+    guard let i = args.firstIndex(of: "--showcase"), i + 1 < args.count else { return nil }
+    return args[i + 1]
+  }()
   private let status = UILabel()
   private var exportURL: URL?
   override var prefersStatusBarHidden: Bool { true }
@@ -39,7 +46,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate,
     config.userContentController.add(self, name: "files")
     config.userContentController.add(cloud, name: "cloud")
     config.allowsInlineMediaPlayback = true
-    if smoke { config.websiteDataStore = .nonPersistent() }
+    if smoke || showcase != nil { config.websiteDataStore = .nonPersistent() }
     config.userContentController.addUserScript(
       WKUserScript(
         source: "document.documentElement.dataset.platform = 'ios';", injectionTime: .atDocumentEnd,
@@ -80,7 +87,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate,
     cloud.web = web
     power = PowerWatcher(web: web)
     web.load(
-      URLRequest(url: URL(string: "bieltructor://app/index.html" + (smoke ? "?test=1" : ""))!))
+      URLRequest(
+        url: URL(
+          string: "bieltructor://app/index.html"
+            + (smoke ? "?test=1" : showcase.map { "?test=1&showcase=\($0)" } ?? ""))!))
   }
 
   @objc private func pauseGame() {

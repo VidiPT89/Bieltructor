@@ -1088,8 +1088,10 @@ kbd {
   background: #c94f35;
   color: #fff8ee;
 }
+/* Never wider than the screen: in the backdrop's grid, max-width: 100%
+   alone does not hold it on a phone held upright. */
 .wide-panel {
-  width: 620px;
+  width: min(620px, calc(100vw - 48px));
 }
 .options-grid {
   display: grid;
@@ -1127,7 +1129,7 @@ kbd {
 }
 .inv-grid {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 6px;
   margin: 14px 0 22px;
 }
@@ -1246,8 +1248,19 @@ kbd {
   margin-top: 0;
 }
 @media (max-width: 560px) {
+  /* Narrow phones: both sides shrink and wrap instead of overflowing. */
   .recipe.trade {
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .recipe.trade small {
+    grid-column: 1 / -1;
+  }
+  .trade-side {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .recipe.trade .bench-arrow {
+    transform: none;
   }
 }
 .recipe button:disabled {

@@ -53,7 +53,111 @@ import { emptyFurnace } from "../smelting.js";
 import { BLOCKS } from "../blocks.js";
 
 import { idbBackend } from "../storage.js";
+// Store pictures: ?test&showcase=N sets up one scene of a fresh island and
+// leaves it on screen (0 the menu, 1 village by day, 2 village at night, 3 boat,
+// 4 backpack, 5 trades). Only in the test build of the page.
+function showcase(g, n) {
+  g.leaveSplash();
+  if (n === 0) return;
+  g.action("worlds");
+  g.action("newworld");
+  g.draft.mode = "adventure";
+  g.draft.size = "medium";
+  g.draft.seed = "4242";
+  g.draft.tutorial = false;
+  g.draft.options = normalizeOptions({
+    difficulty: "easy",
+    monsters: false,
+    weather: false,
+  });
+  g.action("create");
+  // The first village: its three villagers live round the same well.
+  const v = g.villagers.slice(0, 3),
+    cx = v.reduce((sum, a) => sum + a.home.x, 0) / v.length,
+    cz = v.reduce((sum, a) => sum + a.home.z, 0) / v.length;
+  g.inventory.add("planks_stairs", 12);
+  g.inventory.add("torch", 8);
+  g.inventory.add("stone_pickaxe", 1);
+  g.inventory.add("bread", 5);
+  g.inventory.add("boat", 1);
+  g.timeOfDay = n === 2 ? 0.8 : 0.16;
+  if (n === 2) g.world.day = 3;
+  // Stand back from the middle of the village, on open ground, facing it.
+  let best = null;
+  for (let a = 0; a < 16; a++) {
+    const x = Math.round(cx + Math.sin((a / 16) * Math.PI * 2) * 11),
+      z = Math.round(cz + Math.cos((a / 16) * Math.PI * 2) * 11),
+      y = g.topAt(x, z) + 1;
+    if (y > WATER_LEVEL + 1 && !collides(g.blocks, { x, y: y - 0.49, z }))
+      if (!best || Math.abs(y - v[0].home.y) < Math.abs(best[1] - v[0].home.y))
+        best = [x, y, z];
+  }
+  if (best) g.player.set(best[0], best[1] - 0.49, best[2]);
+  g.yaw = Math.atan2(g.player.x - cx, g.player.z - cz);
+  g.pitch = 0.42;
+  if (n === 3) {
+    const sea = (x, z) =>
+      isSea(Math.round(x), Math.round(z)) &&
+      g.topAt(Math.round(x), Math.round(z)) + 0.5 < WATER_LEVEL - 0.4;
+    let shore = null;
+    for (let x = 46; x >= -46 && !shore; x--)
+      for (let z = -46; z <= 42; z++)
+        if (
+          [0, 1, 2, 3, 4].every((d) => sea(x, z + d)) &&
+          height(x, z - 1) > WATER_LEVEL
+        ) {
+          shore = [x, z];
+          break;
+        }
+    if (shore) {
+      g.player.set(shore[0], WATER_LEVEL - 1, shore[1] + 4);
+      g.inventory.slots[0] = { id: "boat", count: 1 };
+      g.selected = 0;
+      g.target = null;
+      g.launchBoat();
+      g.yaw = 0;
+    }
+  }
+  // A step forwards turns Biel towards the village.
+  if (n !== 3) {
+    g.keys.add("KeyW");
+    for (let i = 0; i < 4; i++) g.frame(g.last + 16);
+    g.keys.delete("KeyW");
+  }
+  for (let i = 0; i < 90; i++) g.frame(g.last + 16);
+  if (n === 4) {
+    for (const [id, count] of [
+      ["wood", 16],
+      ["planks", 32],
+      ["stone", 24],
+      ["cobblestone", 12],
+      ["coal", 9],
+      ["iron_ingot", 4],
+      ["wool_blue", 6],
+      ["wool_red", 6],
+      ["brick_stairs", 8],
+      ["stone_slab", 12],
+      ["wheat", 10],
+      ["carrot", 7],
+      ["compass", 1],
+      ["fishing_rod", 1],
+      ["bucket", 1],
+      ["stick", 8],
+    ])
+      if (ITEMS[id]) g.inventory.add(id, count);
+    g.action("inventory");
+  }
+  if (n === 5) {
+    g.inventory.add("wheat", 12);
+    g.inventory.add("carrot", 8);
+  }
+  if (n === 5) g.openTrade(v.find((a) => a.job === "farmer"));
+  g.render();
+}
 export function installSmokeTests(g) {
+  const params = new URLSearchParams(location.search),
+    shown = params.has("test") && params.get("showcase");
+  if (shown) setTimeout(() => showcase(g, Number(shown)), 1200);
   if (new URLSearchParams(location.search).has("test"))
     window.runSmokeTests = async () => {
       const checks = [];

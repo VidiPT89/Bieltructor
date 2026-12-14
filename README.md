@@ -166,7 +166,7 @@ Each world is one JSON file in iCloud Drive. A save only replaces the file if it
 
 - **TestFlight (iPad and iPhone):** `TEAM_ID=XXXXXXXXXX scripts/release-ios.sh` archives the app and exports an `.ipa`. It does not upload: send it with Transporter or `xcrun altool`.
 - **Mac outside the App Store:** `TEAM_ID=XXXXXXXXXX scripts/release-macos.sh` archives the **Bieltructor-macOS** target and signs it with Developer ID (hardened runtime). Notarization only runs with `--notarize` and a `notarytool` keychain profile in `NOTARY_PROFILE`.
-- One bundle identifier (`dev.ividi.bieltructor`) and version (2.1.0, build 3) for every platform, set in `project.yml`. The Mac stays a native AppKit app rather than Mac Catalyst: it is already small and simple, and the game itself is shared.
+- One bundle identifier (`dev.ividi.bieltructor`) and version (2.1.0, build 4) for every platform, set in `project.yml`. The Mac stays a native AppKit app rather than Mac Catalyst: it is already small and simple, and the game itself is shared.
 
 ## 🎨 App icon
 
