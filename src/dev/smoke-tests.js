@@ -878,7 +878,14 @@ export function installSmokeTests(g) {
           "a sapling is planted on dirt",
           g.blocks.get(key(sx, sy + 1, sz)) === SAPLING,
         );
+        // Nobody may stand where the tree grows: Biel and the animals step
+        // aside for this check.
+        const stood = g.player.clone();
+        g.player.set(sx + 8, sy + 1, sz + 8);
+        for (const a of g.animals)
+          if (Math.abs(a.x - sx) < 4 && Math.abs(a.z - sz) < 4) a.x += 8;
         const grown = g.growTree(sx, sy + 1, sz);
+        g.player.copy(stood);
         check(
           "a sapling grows into a tree",
           g.blocks.get(key(sx, sy + 1, sz)) === 4 &&
