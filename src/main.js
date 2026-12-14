@@ -278,6 +278,8 @@ let mode = "splash",
   vitals = createVitals(),
   animals = [],
   targetAnimal = null,
+  // Biel sits in a boat on the sea (see launchBoat).
+  boating = false,
   namingDog = null,
   riding = null,
   progress = null,
@@ -1248,9 +1250,9 @@ function action(a, arg, ready = false) {
     const offer = trader && TRADES[trader.job].find((o) => o.id === arg);
     if (!offer) return;
     const res = creative()
-      ? inventory.add(...offer.get)
-        ? "full"
-        : "done"
+      ? inventory.collect([offer.get])
+        ? "done"
+        : "full"
       : trade(inventory, offer);
     if (res === "done") {
       toast(t("traded"));
@@ -2848,6 +2850,8 @@ let velocity = 0,
   yaw = 0.7,
   pitch = 0.4;
 function spawn() {
+  // Back home on foot: a boat goes back into the backpack.
+  if (boating) leaveBoat(true);
   const bed = world?.spawnPoint;
   if (bed && isBed(blocks.get(key(...bed))))
     player.set(bed[0], bed[1] + 0.51, bed[2]);
@@ -2873,6 +2877,9 @@ function loadWorld(w) {
   simulationClock.reset();
   entityInterpolation.reset();
   simulationRunning = false;
+  // A boat belongs to the world it was on (it was saved with it).
+  boating = false;
+  trader = null;
   tickMilliseconds = 0;
   world = w;
   // Rule clocks belong to a world, never to the menu or the previous island.
@@ -3230,6 +3237,9 @@ function setupVillagers() {
 function updateVillagers(dt) {
   for (const v of villagers) {
     const near = Math.hypot(player.x - v.x, player.z - v.z);
+    // Far villages rest: nobody sees them.
+    v.mesh.visible = near < 64;
+    if (!v.mesh.visible) continue;
     if (near < 14 && !villagesGreeted.has(v.village)) {
       villagesGreeted.add(v.village);
       toast(t("villageFound"));
@@ -3408,6 +3418,7 @@ function hearts(a) {
 }
 // Riding a friendly horse: Biel sits on top and goes faster.
 function mount(a) {
+  if (boating) leaveBoat(true);
   riding = a;
   flying = false;
   player.set(a.x, Math.max(player.y, a.y), a.z);
@@ -3719,6 +3730,7 @@ function poseCreatures() {
       m.userData.tail.rotation.y = a.tamed ? Math.sin(elapsed * 14) * 0.5 : 0;
   }
   for (const v of villagers) {
+    if (!v.mesh.visible) continue;
     swingLegs(
       v.mesh,
       v.mesh.userData.moving ? Math.sin(elapsed * 8) * 0.45 : 0,
@@ -4435,7 +4447,10 @@ function pick() {
       return;
     }
   }
-  const villagerHit = ray.intersectObjects(villagerGroup.children, true)[0];
+  const villagerHit = ray.intersectObjects(
+    villagerGroup.children.filter((m) => m.position.distanceTo(player) < 6),
+    true,
+  )[0];
   if (villagerHit && (!hits[0] || villagerHit.distance < hits[0].distance)) {
     let o = villagerHit.object;
     while (o && !o.userData.villager) o = o.parent;
@@ -5004,6 +5019,13 @@ const SAPLING_CHANCE = 0.04;
 function growTree(x, y, z) {
   const tall = 4 + (roll() < 0.5 ? 1 : 0);
   if (y + tall + 2 > MAX_Y) return [];
+  // Not around Biel or anyone else: they would be stuck in the wood.
+  const near = (e) =>
+    Math.abs(e.x - x) < 2.9 &&
+    Math.abs(e.z - z) < 2.9 &&
+    e.y > y - 2 &&
+    e.y < y + tall + 2.5;
+  if ([player, ...animals, ...villagers].some(near)) return [];
   for (let dy = 1; dy <= tall + 1; dy++) {
     const above = blocks.get(key(x, y + dy, z));
     if (above !== undefined && !isPlant(above)) return [];
@@ -5762,7 +5784,6 @@ function movePlayer(dt) {
 // Boats: Biel sits in one on the sea and paddles fast. Jump or Down gets
 // him out (into the water, next to the land), and the boat goes back
 // into the backpack.
-let boating = false;
 const boatMesh = boatModel();
 boatMesh.visible = false;
 scene.add(boatMesh);
@@ -5804,11 +5825,14 @@ function launchBoat() {
   beepAt(330, 500);
   render();
 }
-function leaveBoat() {
+// `quietly` when Biel is moved off the sea (back home, onto a horse).
+function leaveBoat(quietly = false) {
   if (!boating) return;
+  // With the backpack and the ground bags all full, Biel stays in the boat
+  // rather than lose it (unless he is being moved away anyway).
+  if (!creative() && !giveRewards([["boat", 1]]) && !quietly) return;
   boating = false;
-  if (!creative()) giveRewards([["boat", 1]]);
-  toast(t("boatOut"));
+  if (!quietly) toast(t("boatOut"));
   render();
 }
 function paddle(dt) {

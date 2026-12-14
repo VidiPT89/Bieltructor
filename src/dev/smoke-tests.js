@@ -1695,6 +1695,18 @@ export function installSmokeTests(g) {
           "getting out puts the boat back in the backpack",
           !g.boating && g.inventory.count("boat") === 1,
         );
+        // Back home (waking up, or Reset) in a boat: on foot, boat kept.
+        g.player.set(shore[0], WATER_LEVEL - 1, shore[1] + 4);
+        hold("boat");
+        g.launchBoat();
+        g.spawn();
+        for (let i = 0; i < 10; i++) g.frame(g.last + 16);
+        check(
+          "going back home leaves the boat, on foot and not in the ground",
+          !g.boating &&
+            g.inventory.count("boat") === 1 &&
+            !collides(g.blocks, g.player),
+        );
         g.player.set(
           shore[0],
           height(shore[0], shore[1] - 1) + 1,
@@ -1750,6 +1762,15 @@ export function installSmokeTests(g) {
         g.world.mode = playMode;
         g.action("back");
         check("the trades close back into the game", g.mode === "playing");
+        // A sapling does not grow into a tree around Biel.
+        check(
+          "a tree does not grow where Biel stands",
+          g.growTree(
+            Math.round(g.player.x),
+            Math.round(g.player.y) - 1,
+            Math.round(g.player.z),
+          ).length === 0,
+        );
         g.spawn();
       }
       // An open world: 257 blocks wide, built after a note on screen.

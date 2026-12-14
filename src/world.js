@@ -330,6 +330,11 @@ export function makeTerrain(seed, size, gen = 1) {
   }
   function generate() {
     const blocks = new Map();
+    // Wells, ruins and cabins keep out of the villages (generation 5).
+    const inVillage = (x, z, room) =>
+      villages().some(
+        (v) => Math.max(Math.abs(x - v.x), Math.abs(z - v.z)) <= VILLAGE + room,
+      );
     const put = (x, y, z, t) => blocks.set(key(x, y, z), t);
     const tree = (x, h, z, kind) => {
       const tall = 4 + Math.floor(spot(seed, x, z, 7) * 2);
@@ -478,12 +483,11 @@ export function makeTerrain(seed, size, gen = 1) {
             z = cz + Math.floor(spot(seed, cz, cx, 13) * 8),
             h = height(x, z);
           if (biome(x, z) !== "plains" || spot(seed, x, z, 14) > 0.6) continue;
-          if (h <= SEA + 1) continue;
+          if (h <= SEA + 1 || inVillage(x, z, 2)) continue;
           well(blocks, x, z, h);
         }
     }
     // Ruins and cabins, each with a treasure chest.
-    const sites = villages();
     for (let cx = -size + 6; cx < size - 6; cx += 24)
       for (let cz = -size + 6; cz < size - 6; cz += 24) {
         const x = cx + Math.floor(spot(seed, cx, cz, 5) * 14),
@@ -491,7 +495,7 @@ export function makeTerrain(seed, size, gen = 1) {
           b = biome(x, z),
           h = height(x, z);
         if (h <= SEA + 1 || spot(seed, x, z, 8) > 0.55) continue;
-        if (sites.some((v) => Math.hypot(x - v.x, z - v.z) < 15)) continue;
+        if (inVillage(x, z, 3)) continue;
         const cabin = b === "forest" || b === "plains";
         for (let dx = -2; dx <= 2; dx++)
           for (let dz = -2; dz <= 2; dz++) {
@@ -518,7 +522,7 @@ export function makeTerrain(seed, size, gen = 1) {
         }
         put(x + (cabin ? 1 : 0), h + 1, z + (cabin ? 1 : 0), CHEST);
       }
-    for (const v of sites) village(blocks, v);
+    for (const v of villages()) village(blocks, v);
     return blocks;
   }
   // Where the villages go (generation 5): flat, dry land away from the
@@ -543,13 +547,15 @@ export function makeTerrain(seed, size, gen = 1) {
             low = Math.min(low, h);
             high = Math.max(high, h);
           }
-        if (low <= SEA + 1 || high - low > 3) continue;
+        // Bumpier land only serves when there is nowhere flatter.
+        if (low <= SEA + 1 || high - low > 5) continue;
         spots.push({ x, z, rough: high - low + spot(seed, x, z, 17) });
       }
     spots.sort((a, b) => a.rough - b.rough);
     found = [];
     for (const s of spots) {
       if (found.length >= want) break;
+      if (found.length && s.rough >= 4) break;
       if (found.some((v) => Math.hypot(s.x - v.x, s.z - v.z) < 34)) continue;
       const y = height(s.x, s.z);
       found.push({

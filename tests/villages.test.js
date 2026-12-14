@@ -12,9 +12,11 @@ import {
   cropInfo,
 } from "../src/world.js";
 import { Inventory } from "../src/inventory.js";
-import { TRADES, JOBS, trade, canTrade } from "../src/trading.js";
+import { TRADES, trade, canTrade } from "../src/trading.js";
 import { ITEMS } from "../src/items.js";
 import { ANIMALS } from "../src/creatures.js";
+
+const JOBS = ["farmer", "smith", "shepherd"];
 
 test("generation 5 builds villages; older generations have none", () => {
   for (const seed of [1, 7, 42, 4242, 99]) {

@@ -2,7 +2,6 @@
 // Each villager has a job, and each job its own four trades.
 import { Inventory } from "./inventory.js";
 
-export const JOBS = ["farmer", "smith", "shepherd"];
 export const TRADES = {
   farmer: [
     { id: "farmer_bread", give: ["wheat", 6], get: ["bread", 3] },
