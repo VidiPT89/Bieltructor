@@ -94,6 +94,7 @@ const SAVED_NUMBERS = [
   "bed_purple",
   "bed_black",
   "cobblestone",
+  "sapling",
 ];
 // How the blocks behaved before the table existed.
 const WALK_THROUGH = [
@@ -129,6 +130,7 @@ const WALK_THROUGH = [
   "blue_flower",
   "white_flower",
   "yellow_flower",
+  "sapling",
 ];
 const LIGHT_PASSES = [
   "glass",
@@ -176,6 +178,7 @@ const LIGHT_PASSES = [
   "bed_blue",
   "bed_purple",
   "bed_black",
+  "sapling",
 ];
 const GIVES_LIGHT = {
   amber: 15,

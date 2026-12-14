@@ -74,6 +74,7 @@ import {
   bedBlock,
   isBed,
   COBBLESTONE,
+  SAPLING,
   SIZES,
   makeTerrain,
   directionTo,
@@ -249,6 +250,8 @@ settings.bigText = settings.bigText === true;
 // Icons instead of words on the game buttons, for children who do not read yet.
 settings.icons = settings.icons === true;
 settings.minimap = settings.minimap !== false;
+// Walking into a step one block high hops onto it.
+settings.autoJump = settings.autoJump !== false;
 // On a touch screen: a finger held on a block mines it, or a tap builds.
 settings.touchMode = settings.touchMode === "build" ? "build" : "mine";
 if (!strings[settings.lang]) settings.lang = "pt";
@@ -757,7 +760,7 @@ function render() {
     if (mode === "help")
       inner = `<span class="eyebrow">BIELTRUCTOR</span><h2>${t("help")}</h2><p class="help-copy">${t("helpText")}</p><p class="touch-help">${t("mobile")}</p><div class="key-demo"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>${t("space")}</kbd></div>${world && !creative() ? button("starttutorial", "🎓 " + t("startTutorial"), "wide") : ""}${button("back", t("back"), "primary wide")}`;
     if (mode === "settings")
-      inner = `<h2>${t("settings")}</h2><label>${t("language")}<select id="language"><option value="pt" ${settings.lang === "pt" ? "selected" : ""}>Português (Portugal)</option><option value="en" ${settings.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("appearance")}<select id="appearance">${["dark", "light", "system"].map((v) => `<option value="${v}" ${settings.theme === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label>${["music", "fx", "ambient"].map((k) => `<label>${t({ music: "music", fx: "sound", ambient: "ambient" }[k])} <b class="volume-value">${Math.round(settings.volume[k] * 100)}%</b><input type="range" min="0" max="100" step="5" data-volume="${k}" value="${Math.round(settings.volume[k] * 100)}"></label>`).join("")}<label>${t("minimap")}<select id="minimap"><option value="on" ${settings.minimap ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.minimap ? "selected" : ""}>${t("off")}</option></select></label><label>${t("bigText")}<select id="bigtext"><option value="on" ${settings.bigText ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.bigText ? "selected" : ""}>${t("off")}</option></select></label><label>${t("iconsOnly")}<select id="icons"><option value="on" ${settings.icons ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.icons ? "selected" : ""}>${t("off")}</option></select></label><label>${t("quality")}<select id="quality">${["high", "low"].map((v) => `<option value="${v}" ${settings.quality === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label><div class="file-actions">${world ? button("export", t("export")) : ""}${button("import", t("import"))}</div>${cloudBridge ? `<label>${t("icloud")}<select id="cloud"><option value="on" ${settings.cloud ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.cloud ? "selected" : ""}>${t("off")}</option></select></label><p class="field-hint">${!settings.cloud ? t("icloudOff") : cloud.status === "missing" ? t("icloudMissing") : cloud.status ? t("icloudSynced", { time: cloud.status }) : t("icloudOn")}</p>` : ""}${button("parentsgate", "👪 " + t("parents"), "wide")}<small>${t("storage")}</small>${button("back", t("back"), "primary wide")}`;
+      inner = `<h2>${t("settings")}</h2><label>${t("language")}<select id="language"><option value="pt" ${settings.lang === "pt" ? "selected" : ""}>Português (Portugal)</option><option value="en" ${settings.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("appearance")}<select id="appearance">${["dark", "light", "system"].map((v) => `<option value="${v}" ${settings.theme === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label>${["music", "fx", "ambient"].map((k) => `<label>${t({ music: "music", fx: "sound", ambient: "ambient" }[k])} <b class="volume-value">${Math.round(settings.volume[k] * 100)}%</b><input type="range" min="0" max="100" step="5" data-volume="${k}" value="${Math.round(settings.volume[k] * 100)}"></label>`).join("")}<label>${t("minimap")}<select id="minimap"><option value="on" ${settings.minimap ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.minimap ? "selected" : ""}>${t("off")}</option></select></label><label>${t("autoJump")}<select id="autojump"><option value="on" ${settings.autoJump ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.autoJump ? "selected" : ""}>${t("off")}</option></select></label><label>${t("bigText")}<select id="bigtext"><option value="on" ${settings.bigText ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.bigText ? "selected" : ""}>${t("off")}</option></select></label><label>${t("iconsOnly")}<select id="icons"><option value="on" ${settings.icons ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.icons ? "selected" : ""}>${t("off")}</option></select></label><label>${t("quality")}<select id="quality">${["high", "low"].map((v) => `<option value="${v}" ${settings.quality === v ? "selected" : ""}>${t(v)}</option>`).join("")}</select></label><div class="file-actions">${world ? button("export", t("export")) : ""}${button("import", t("import"))}</div>${cloudBridge ? `<label>${t("icloud")}<select id="cloud"><option value="on" ${settings.cloud ? "selected" : ""}>${t("on")}</option><option value="off" ${!settings.cloud ? "selected" : ""}>${t("off")}</option></select></label><p class="field-hint">${!settings.cloud ? t("icloudOff") : cloud.status === "missing" ? t("icloudMissing") : cloud.status ? t("icloudSynced", { time: cloud.status }) : t("icloudOn")}</p>` : ""}${button("parentsgate", "👪 " + t("parents"), "wide")}<small>${t("storage")}</small>${button("back", t("back"), "primary wide")}`;
     content = `<div class="modal-backdrop"><section class="panel ${["newworld", "worldsettings", "inventory", "stickers", "chest", "furnace", "bench"].includes(mode) ? "wide-panel" : ""}" role="dialog" aria-modal="true" aria-label="${t({ paused: "pause", newworld: "newWorld", worldsettings: "worldSettings", inventory: "backpack", stickers: "stickerBook", parentsgate: "parents" }[mode] ?? mode)}">${inner}</section></div>`;
   }
   // A long list stays where it was when the same screen is drawn again.
@@ -791,9 +794,19 @@ function render() {
       ["bigtext", "bigText"],
       ["icons", "icons"],
       ["minimap", "minimap"],
-    ])
-      $("#" + id).onchange = (e) => {
-        settings[prop] = ["cloud", "bigText", "icons", "minimap"].includes(prop)
+      ["autojump", "autoJump"],
+    ]) {
+      // The iCloud choice only exists in the apps, not in a browser.
+      const select = $("#" + id);
+      if (!select) continue;
+      select.onchange = (e) => {
+        settings[prop] = [
+          "cloud",
+          "bigText",
+          "icons",
+          "minimap",
+          "autoJump",
+        ].includes(prop)
           ? e.target.value === "on"
           : e.target.value;
         if (prop === "cloud" && settings.cloud) cloud.sync();
@@ -801,6 +814,7 @@ function render() {
         applyQuality();
         render();
       };
+    }
   }
   app
     .querySelectorAll("[data-move]")
@@ -2004,6 +2018,16 @@ const plantTextures = {
       },
     ]),
   ),
+  [SAPLING]: (ctx) => {
+    ctx.fillStyle = "#7a4d2c";
+    ctx.fillRect(7, 8, 2, 8);
+    ctx.fillStyle = "#4f8a3a";
+    ctx.fillRect(4, 3, 8, 5);
+    ctx.fillRect(3, 6, 4, 3);
+    ctx.fillRect(9, 6, 4, 3);
+    ctx.fillStyle = "#6fae4e";
+    ctx.fillRect(6, 2, 3, 2);
+  },
   [TALL_GRASS]: (ctx) => {
     ctx.fillStyle = "#6fae4e";
     for (let x = 1; x < 16; x += 2) ctx.fillRect(x, 4 + ((x * 7) % 6), 1, 12);
@@ -2324,7 +2348,8 @@ function buildChunk(cx, cz, cells) {
     if ([TORCH, 7, GLOWSTONE, CAMPFIRE, LANTERN].includes(type))
       lights.push([x, y, z]);
     if (type === BEE_NEST) nests.push([x, y, z]);
-    if (cropInfo(type) && cropInfo(type).stage < 3) crops.push(key(x, y, z));
+    if ((cropInfo(type) && cropInfo(type).stage < 3) || type === SAPLING)
+      crops.push(key(x, y, z));
     if (plainTile.has(type)) {
       plain.push([x, y, z, type]);
       continue;
@@ -4778,8 +4803,21 @@ function growCrops(dt) {
   const step = 5 - growClock;
   growClock = 5;
   const changed = [];
+  let trees = 0;
   for (const k of cropKeys) {
     const type = blocks.get(k);
+    // A sapling with room above grows into an oak after a while.
+    if (type === SAPLING) {
+      if (roll() < SAPLING_CHANCE * (step / 5)) {
+        const [x, y, z] = k.split(",").map(Number),
+          grown = growTree(x, y, z);
+        if (grown.length) {
+          changed.push(...grown);
+          trees++;
+        }
+      }
+      continue;
+    }
     if (!cropInfo(type)) continue;
     const [x, , z] = k.split(",").map(Number);
     const grown = growCrop(
@@ -4795,6 +4833,42 @@ function growCrops(dt) {
     }
   }
   if (changed.length) rebuildAt(...changed);
+  if (trees) {
+    toast(t("treeGrew"));
+    scheduleSave();
+  }
+}
+// About two minutes for a sapling, on average (one roll every 5 seconds).
+const SAPLING_CHANCE = 0.04;
+// An oak like the ones on the islands: a trunk of 4 or 5 and a round top.
+// It only fills empty cells (and plants), and needs room to stand up.
+// Returns the cells that changed, or nothing if there is no room.
+function growTree(x, y, z) {
+  const tall = 4 + (roll() < 0.5 ? 1 : 0);
+  if (y + tall + 2 > MAX_Y) return [];
+  for (let dy = 1; dy <= tall + 1; dy++) {
+    const above = blocks.get(key(x, y + dy, z));
+    if (above !== undefined && !isPlant(above)) return [];
+  }
+  const changed = [];
+  const put = (p, type) => {
+    const there = blocks.get(key(...p));
+    if (there !== undefined && !isPlant(there) && there !== SAPLING) return;
+    setBlock(p, type);
+    changed.push(p);
+  };
+  for (let dy = 0; dy < tall; dy++) put([x, y + dy, z], 4);
+  for (let dx = -2; dx <= 2; dx++)
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dy = tall - 2; dy <= tall + 1; dy++) {
+        const r = 2.2 - (dy === tall + 1 ? 1 : 0);
+        if (Math.abs(dx) + Math.abs(dz) > r) continue;
+        if (dx === 0 && dz === 0 && dy < tall) continue;
+        const p = [x + dx, y + dy, z + dz];
+        if (Math.abs(p[0]) > SIZE || Math.abs(p[2]) > SIZE) continue;
+        put(p, 5);
+      }
+  return changed;
 }
 const raining = () => rainLevel > 0.5;
 const bobber = new THREE.Mesh(
@@ -5176,6 +5250,12 @@ function edit(place) {
       return;
     const type = held.block,
       wasWater = blocks.get(k);
+    // A sapling only takes root on grass or dirt.
+    if (
+      type === SAPLING &&
+      ![0, 1].includes(blocks.get(key(p[0], p[1] - 1, p[2])))
+    )
+      return flashLabel(t("saplingGround"));
     blocks.set(k, type);
     if (collides(blocks, player)) {
       if (wasWater === undefined) blocks.delete(k);
@@ -5428,14 +5508,20 @@ function movePlayer(dt) {
   dz /= len;
   const vx = (Math.cos(yaw) * dx - Math.sin(yaw) * dz) * speed * dt,
     vz = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) * speed * dt;
+  let bumped = false;
   for (const [axis, amount] of [
     ["x", vx],
     ["z", vz],
   ]) {
     player[axis] += amount;
-    if (collides(blocks, player)) player[axis] -= amount;
+    if (collides(blocks, player)) {
+      player[axis] -= amount;
+      bumped = true;
+    }
     player[axis] = Math.max(-SIZE + 0.3, Math.min(SIZE - 0.3, player[axis]));
   }
+  if (bumped && settings.autoJump && grounded && !flying && stepAhead(vx, vz))
+    jumpQueued = true;
   // Swimming: when Biel's chest is under water, sink slowly and Space paddles up.
   // Lava is thick: Biel paddles up through it like water.
   const swimming =
@@ -5504,6 +5590,21 @@ function movePlayer(dt) {
       peakY = null;
     } else peakY = Math.max(peakY ?? player.y, player.y);
   }
+}
+// Auto-jump: a step one block high in the way, with room above it and
+// above Biel's head, so the hop lands on it.
+const probe = new THREE.Vector3();
+function stepAhead(vx, vz) {
+  const len = Math.hypot(vx, vz);
+  if (!len) return false;
+  probe.copy(player);
+  probe.y += 1.05;
+  if (collides(blocks, probe)) return false;
+  probe.x += (vx / len) * 0.35;
+  probe.z += (vz / len) * 0.35;
+  if (collides(blocks, probe)) return false;
+  probe.y -= 1;
+  return collides(blocks, probe);
 }
 const simulatedObjects = () => [
   ...animals.map((a) => a.mesh),
@@ -5865,6 +5966,9 @@ window.importNativeWorld = (json) => {
 };
 // The in-game checks live in dev/smoke-tests.js; they see the game through these.
 installSmokeTests({
+  get growTree() {
+    return growTree;
+  },
   get water() {
     return water;
   },

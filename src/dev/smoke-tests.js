@@ -12,6 +12,7 @@ import {
   SIZE,
   isSea,
   MUSHROOM,
+  SAPLING,
   BENCH,
   bedBlock,
   MAX_Y,
@@ -129,6 +130,51 @@ export function installSmokeTests(g) {
       for (let i = 0; i < 12; i++) g.frame(g.last + 16);
       g.keys.delete("Space");
       check("jump", g.player.y > jumpStart + 0.2);
+      for (let i = 0; i < 65; i++) g.frame(g.last + 16);
+      // Auto-jump: walking into a step one block high hops onto it; with
+      // the setting off, Biel stays in front of it.
+      const stepTry = (on) => {
+        const ax = -12,
+          az = -12,
+          floor = 3,
+          changed = [],
+          before = [];
+        for (let dz = 0; dz >= -5; dz--)
+          for (let dy = 0; dy <= 4; dy++) {
+            const p = [ax, floor + dy, az + dz],
+              k = key(...p);
+            before.push([k, g.blocks.get(k), g.edits.has(k), g.edits.get(k)]);
+            g.setBlock(p, dy === 0 || (dy === 1 && dz <= -2) ? 2 : null);
+            changed.push(p);
+          }
+        g.rebuildAt(...changed);
+        g.settings.autoJump = on;
+        g.player.set(ax, floor + 0.51, az);
+        g.velocity = 0;
+        g.yaw = 0;
+        g.keys.add("KeyW");
+        for (let i = 0; i < 70; i++) g.frame(g.last + 16);
+        g.keys.delete("KeyW");
+        const climbed = g.player.y > floor + 1.4;
+        // Put the ground back as it was, edits included.
+        for (const [k, type, edited, edit] of before) {
+          if (type === undefined) g.blocks.delete(k);
+          else g.blocks.set(k, type);
+          if (edited) g.edits.set(k, edit);
+          else g.edits.delete(k);
+        }
+        g.rebuildAt(...changed);
+        return climbed;
+      };
+      const beforeSteps = g.player.clone();
+      check("auto-jump climbs a step of one block", stepTry(true));
+      check(
+        "without auto-jump Biel stays in front of the step",
+        !stepTry(false),
+      );
+      g.settings.autoJump = true;
+      g.player.copy(beforeSteps);
+      g.velocity = 0;
       for (let i = 0; i < 65; i++) g.frame(g.last + 16);
       const x = 2,
         z = 2,
@@ -796,6 +842,59 @@ export function installSmokeTests(g) {
         "wheat grows ripe",
         cropInfo(g.blocks.get(key(fx, fy + 1, fz))).stage === 3,
       );
+      // A sapling takes root on grass or dirt (never on stone) and grows
+      // into an oak with leaves around its top. It is tried away from Biel,
+      // and the ground is put back exactly as it was.
+      {
+        const slot0 = g.inventory.slots[0],
+          sx = 12,
+          sz = 12,
+          sy = height(sx, sz),
+          saved = new Map(),
+          touch = (p, type) => {
+            const k = key(...p);
+            if (!saved.has(k))
+              saved.set(k, [g.blocks.get(k), g.edits.has(k), g.edits.get(k)]);
+            g.setBlock(p, type);
+          },
+          cells = [];
+        for (let dx = -2; dx <= 2; dx++)
+          for (let dz = -2; dz <= 2; dz++)
+            for (let dy = 0; dy <= 8; dy++)
+              cells.push([sx + dx, sy + dy, sz + dz]);
+        for (const p of cells) touch(p, p[1] === sy ? 2 : null);
+        g.rebuildAt(...cells);
+        hold("sapling");
+        g.target = { p: [sx, sy, sz], normal: new THREE.Vector3(0, 1, 0) };
+        build();
+        check(
+          "a sapling does not take root on stone",
+          !g.blocks.has(key(sx, sy + 1, sz)),
+        );
+        touch([sx, sy, sz], 1);
+        hold("sapling");
+        build();
+        check(
+          "a sapling is planted on dirt",
+          g.blocks.get(key(sx, sy + 1, sz)) === SAPLING,
+        );
+        const grown = g.growTree(sx, sy + 1, sz);
+        check(
+          "a sapling grows into a tree",
+          g.blocks.get(key(sx, sy + 1, sz)) === 4 &&
+            g.blocks.get(key(sx, sy + 4, sz)) === 4 &&
+            g.blocks.get(key(sx + 1, sy + 4, sz)) === 5,
+        );
+        for (const p of grown) touch(p, null);
+        for (const [k, [type, edited, edit]] of saved) {
+          if (type === undefined) g.blocks.delete(k);
+          else g.blocks.set(k, type);
+          if (edited) g.edits.set(k, edit);
+          else g.edits.delete(k);
+        }
+        g.rebuildAt(...cells, ...grown);
+        g.inventory.slots[0] = slot0;
+      }
       const wheatBefore = g.inventory.count("wheat");
       g.target = { p: [fx, fy + 1, fz], normal: new THREE.Vector3(0, 1, 0) };
       g.edit(false);
@@ -1291,7 +1390,8 @@ export function installSmokeTests(g) {
       // A game controller drives the same actions.
       const padStart = g.player.clone();
       window.nativeGamepad({ ly: -1 });
-      for (let i = 0; i < 40; i++) g.frame(g.last + 16);
+      // Long enough to hop up a step on the way (auto-jump).
+      for (let i = 0; i < 70; i++) g.frame(g.last + 16);
       check(
         "the left stick walks",
         g.player.distanceTo(padStart) > 1 &&

@@ -297,6 +297,14 @@ export const BLOCKS = [
     boxes: [[1, 0.56, 1, 0, -0.22, 0]],
   },
   { id: "cobblestone", color: 0x7f8787 },
+  // A young tree: planted on grass or dirt, it grows into an oak.
+  {
+    id: "sapling",
+    color: 0x4f8a3a,
+    passable: true,
+    clear: true,
+    cross: 0.8,
+  },
 ];
 
 const numbers = new Map(BLOCKS.map((block, number) => [block.id, number]));

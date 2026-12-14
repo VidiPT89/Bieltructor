@@ -62,6 +62,7 @@ export const GLASS = blockNumber("glass"),
   WHITE_FLOWER = blockNumber("white_flower"),
   YELLOW_FLOWER = blockNumber("yellow_flower"),
   COBBLESTONE = blockNumber("cobblestone"),
+  SAPLING = blockNumber("sapling"),
   TYPES = BLOCKS.length;
 // Family offsets are internal; callers use cropBlock, woolBlock, flowBlock and bedBlock.
 const CROP_BASE = blockNumber("wheat_0"),
@@ -107,7 +108,10 @@ export const OPENS = {
 // Small plants drawn as two crossed panels.
 export const FLOWERS = [FLOWER, BLUE_FLOWER, WHITE_FLOWER, YELLOW_FLOWER];
 export const isPlant = (type) =>
-  FLOWERS.includes(type) || type === TALL_GRASS || type === MUSHROOM;
+  FLOWERS.includes(type) ||
+  type === TALL_GRASS ||
+  type === MUSHROOM ||
+  type === SAPLING;
 export const CROPS = ["wheat", "carrot", "potato"];
 export const cropBlock = (crop, stage) =>
   CROP_BASE + CROPS.indexOf(crop) * 4 + stage;

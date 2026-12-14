@@ -10,6 +10,7 @@ import {
   COAL,
   WOOL,
   FARMLAND,
+  SAPLING,
   cropInfo,
   SNOW,
   ICE,
@@ -153,6 +154,7 @@ export const ITEMS = {
   cooked_chicken: { icon: "🍗", food: 6 },
   cooked_rabbit: { icon: "🍖", food: 6 },
   cobblestone: { block: COBBLESTONE },
+  sapling: { block: SAPLING },
 };
 // Axes, shovels and hoes in the same four materials as pickaxes and swords.
 export const TOOL_MATERIALS = ["wooden", "stone", "iron", "crystal"];
@@ -354,7 +356,13 @@ export function drops(type, toolId, roll) {
   if (type === COAL)
     return ITEMS[toolId]?.tool === "pickaxe" ? [["coal", 1]] : [];
   if (type === COPPER_ORE) return tier >= 1 ? [["copper_ore", 1]] : [];
-  if (type === 5) return roll < 0.2 ? [["apple", 1]] : [["leaves", 1]];
+  // Leaves: sometimes an apple, sometimes a sapling to plant a new tree.
+  if (type === 5)
+    return roll < 0.2
+      ? [["apple", 1]]
+      : roll < 0.32
+        ? [["sapling", 1]]
+        : [["leaves", 1]];
   const id = itemForBlock(type);
   return id ? [[id, 1]] : [];
 }
