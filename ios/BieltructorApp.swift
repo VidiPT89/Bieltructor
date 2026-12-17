@@ -3,17 +3,21 @@ import UniformTypeIdentifiers
 import WebKit
 
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {
+final class AppDelegate: UIResponder, UIApplicationDelegate {}
+
+/// iOS stops an app built with a recent SDK at launch when it does not use
+/// scenes, so the window is made here. The scene is declared in ios/Info.plist.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
-  func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    let window = UIWindow(frame: UIScreen.main.bounds)
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let scene = scene as? UIWindowScene else { return }
+    let window = UIWindow(windowScene: scene)
     window.rootViewController = GameViewController()
     window.makeKeyAndVisible()
     self.window = window
-    return true
   }
 }
 

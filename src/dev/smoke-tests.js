@@ -2274,14 +2274,16 @@ export function installSmokeTests(g) {
       g.inventory = savedInventory;
       g.container = null;
 
-      // iCloud sync, with a pretend iCloud (the test app has no iCloud capability).
+      // iCloud sync, always with a pretend iCloud: a real device may have an
+      // account, and the checks must never reach it.
       const realCloud = g.cloud.call;
+      g.cloud.call = async () => ({ available: false });
       check(
         "without iCloud the switch explains why",
         await (async () => {
           g.settings.cloud = true;
           await g.cloud.sync();
-          return g.cloud.status === "missing" || !g.cloudBridge;
+          return g.cloud.status === "missing";
         })(),
       );
       const fakeCloud = new Map();

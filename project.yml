@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: '5.0'
     MARKETING_VERSION: '2.1.0'
-    CURRENT_PROJECT_VERSION: '4'
+    CURRENT_PROJECT_VERSION: '5'
     CODE_SIGN_STYLE: Automatic
     # The author's team, so a regenerated project still installs on his devices.
     # Change it to yours (Signing & Capabilities) to run on your own.
@@ -20,7 +20,7 @@ targets:
     platform: iOS
     sources:
       - path: ios
-        excludes: [Tests]
+        excludes: [Tests, Info.plist]
       - path: shared
       - path: build/ios/Web
         type: folder
@@ -31,6 +31,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.bieltructor
         TARGETED_DEVICE_FAMILY: '1,2'
         GENERATE_INFOPLIST_FILE: YES
+        # Only the scene manifest; Xcode adds the generated keys to it.
+        INFOPLIST_FILE: ios/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Bieltructor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
