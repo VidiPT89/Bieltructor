@@ -13,6 +13,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
   let cloud = CloudBridge()
   let assets = LocalAssets()
   let smoke = CommandLine.arguments.contains("--smoke-test")
+  // Store pictures: --showcase N, as on iOS (see dev/smoke-tests.js), in a
+  // store that is thrown away.
+  let showcase: String? = {
+    let args = CommandLine.arguments
+    guard let i = args.firstIndex(of: "--showcase"), i + 1 < args.count else { return nil }
+    return args[i + 1]
+  }()
   func applicationDidFinishLaunching(_ notification: Notification) {
     let menu = NSMenu()
     let item = NSMenuItem()
@@ -53,9 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
     config.setURLSchemeHandler(assets, forURLScheme: "bieltructor")
     config.userContentController.add(self, name: "files")
     config.userContentController.add(cloud, name: "cloud")
+    if smoke || showcase != nil { config.websiteDataStore = .nonPersistent() }
     if smoke {
-      // Test runs use a throwaway data store and report JavaScript errors to /tmp.
-      config.websiteDataStore = .nonPersistent()
+      // Test runs report JavaScript errors to /tmp.
       config.userContentController.add(self, name: "diagnostics")
       config.userContentController.addUserScript(
         WKUserScript(
@@ -81,7 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
     window.setFrameAutosaveName("BieltructorWindow")
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
-    let url = URL(string: "bieltructor://app/index.html" + (smoke ? "?test=1" : ""))!
+    let url = URL(string: "bieltructor://app/index.html"
+        + (smoke ? "?test=1" : showcase.map { "?test=1&showcase=\($0)" } ?? ""))!
     web.load(URLRequest(url: url))
   }
   // Menu shortcuts are handled by the game itself.
@@ -90,8 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate,
   @objc func menuSettings() { web.evaluateJavaScript("window.nativeMenu?.('settings')") }
   @objc func showAbout() {
     NSApp.orderFrontStandardAboutPanel(options: [
-      .applicationName: "Bieltructor", .applicationVersion: "2.0.0",
-      .credits: NSAttributedString(
+      .applicationName: "Bieltructor", .credits: NSAttributedString(
         string:
           "Developed by David Arsénio Martins\nhttps://ividi.dev/\nhttps://github.com/VidiPT89/"),
     ])
